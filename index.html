@@ -2240,13 +2240,6 @@ a.tile { text-decoration: none; }
               <button type="button" class="cf-btn" data-dir="1" aria-label="Next"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
             </div>
           </div>
-          <p class="pieces-lead">All of it is bound into one pocket journal students keep.</p>
-          <figure class="case-figure cs-video">
-            <video autoplay muted loop playsinline preload="metadata" poster="case/guided-soar/journal-poster.jpg" aria-label="The Guided SOAR journal flipping open: the leader guide, a worked example from Mark 10, leader tips, SOAR and notes pages, and a Bible timeline.">
-              <source src="case/guided-soar/journal.webm" type="video/webm" />
-              <source src="case/guided-soar/journal.mp4" type="video/mp4" />
-            </video>
-          </figure>
           <div class="ot">
             <div class="ot-text">
               <p class="ot-label">The outcome</p>
@@ -3591,7 +3584,16 @@ function closeSection() {
     var x0 = null;
     cf.addEventListener('touchstart', function (e) { x0 = e.touches[0].clientX; }, { passive: true });
     cf.addEventListener('touchend', function (e) { if (x0 === null) return; var dx = e.changedTouches[0].clientX - x0; if (Math.abs(dx) > 40) show(cur + (dx < 0 ? 1 : -1)); x0 = null; });
-    var tr = cf.querySelector('.cf-track'); function fit() { cf.style.setProperty('--cf-h', tr.offsetHeight * 0.82 + 'px'); } fit(); window.addEventListener('resize', fit);
+    /* Arrows sit at the true vertical middle of the side cards' images (side cards are scaled and nudged down). */
+    var tr = cf.querySelector('.cf-track');
+    function fit() {
+      var fig = slides[0], img = fig && fig.querySelector('img, .cf-card'); if (!img || !fig.offsetHeight) return;
+      var F = fig.offsetHeight, h = img.offsetHeight, sc = window.innerWidth <= 520 ? 0.7 : 0.74;
+      var mid = F / 2 + 0.06 * F + sc * (h / 2 - F / 2);
+      cf.style.setProperty('--cf-h', Math.round(mid * 2) + 'px');
+    }
+    fit(); window.addEventListener('resize', fit);
+    if (window.ResizeObserver) new ResizeObserver(fit).observe(tr);
     show(cur);
   });
 })();
