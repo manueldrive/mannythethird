@@ -186,7 +186,6 @@ document.getElementById('zin').onclick=()=>setZoom(Z+.5);
 document.getElementById('zout').onclick=()=>setZoom(Z-.5);
 document.getElementById('zfit').onclick=()=>setZoom(1);
 vp.addEventListener('wheel',e=>{if(e.ctrlKey||e.metaKey){e.preventDefault();const r=vp.getBoundingClientRect();setZoom(Z*(e.deltaY<0?1.25:.8),e.clientX-r.left,e.clientY-r.top)}},{passive:false});
-vp.addEventListener('dblclick',e=>{if(note)return;const r=vp.getBoundingClientRect();setZoom(Z>1?1:2,e.clientX-r.left,e.clientY-r.top)});
 let drag=null;
 cap.addEventListener('pointerdown',e=>{if(note)return;drag={x:e.clientX,y:e.clientY,l:vp.scrollLeft,t:vp.scrollTop};cap.setPointerCapture(e.pointerId);cap.style.cursor='grabbing'});
 cap.addEventListener('pointermove',e=>{if(!drag)return;vp.scrollLeft=drag.l-(e.clientX-drag.x);vp.scrollTop=drag.t-(e.clientY-drag.y)});
