@@ -274,7 +274,7 @@ tb.onclick=()=>setTypes(tv.hidden);
 tv.addEventListener('click',e=>{const c=e.target.closest('.card');if(!c)return;setTypes(false);setZoom(1);pf.flip(+c.dataset.i)});
 addEventListener('keydown',e=>{if(e.target.closest&&e.target.closest('input,textarea,select'))return;if(e.key==='t'||e.key==='T')setTypes(tv.hidden);if(e.key==='Escape'&&!tv.hidden)setTypes(false)});
 const cmpEl=document.getElementById('cmp');let cmpBuilt=false;
-const ORIG=Array.from({length:14},(_,i)=>({src:'orig/p-'+String(i+1).padStart(2,'0')+'.jpg',t:'Original page '+(i+1)}));
+const ORIG=[1,2,3,4,5,6,8,10,11,12,13,14].map(n=>({src:'orig/p-'+String(n).padStart(2,'0')+'.jpg',t:'Original page '+n}));
 ORIG.splice(1,0,{src:'d2/sg/blank.jpg',t:'Inside front cover (blank)'});
 function buildCmp(){
   if(cmpBuilt)return;cmpBuilt=true;
