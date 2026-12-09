@@ -275,6 +275,7 @@ tv.addEventListener('click',e=>{const c=e.target.closest('.card');if(!c)return;s
 addEventListener('keydown',e=>{if(e.target.closest&&e.target.closest('input,textarea,select'))return;if(e.key==='t'||e.key==='T')setTypes(tv.hidden);if(e.key==='Escape'&&!tv.hidden)setTypes(false)});
 const cmpEl=document.getElementById('cmp');let cmpBuilt=false;
 const ORIG=Array.from({length:14},(_,i)=>({src:'orig/p-'+String(i+1).padStart(2,'0')+'.jpg',t:'Original page '+(i+1)}));
+ORIG.splice(1,0,{src:'d2/sg/blank.jpg',t:'Inside front cover (blank)'});
 function buildCmp(){
   if(cmpBuilt)return;cmpBuilt=true;
   [['orig',ORIG],['book',pages.filter(p=>p.src)]].forEach(([k,list])=>{
