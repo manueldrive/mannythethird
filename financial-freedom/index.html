@@ -41,7 +41,7 @@ button,select{font:inherit;color:inherit}
 .bar{position:fixed;top:0;right:0;bottom:0;width:96px;z-index:20;display:flex;flex-direction:column;align-items:center;gap:6px;padding:16px 8px;background:rgba(16,19,14,.78);backdrop-filter:blur(10px);box-shadow:inset 1px 0 0 rgba(255,255,255,.06)}
 
 .btn{display:inline-grid;place-items:center;width:44px;height:40px;border-radius:10px;border:0;background:transparent;font-size:18px;cursor:pointer}
-.arrow{position:fixed;top:50%;z-index:12;transform:translateY(-50%);width:52px;height:52px;border-radius:50%;border:0;background:rgba(255,255,255,.1);color:#F5F5EB;display:grid;place-items:center;cursor:pointer;transition:background .2s,opacity .2s}
+.arrow{position:fixed;top:50%;z-index:12;transform:translateY(-50%);transition:transform .8s cubic-bezier(.3,.7,.2,1),background .2s,opacity .2s;width:52px;height:52px;border-radius:50%;border:0;background:rgba(255,255,255,.1);color:#F5F5EB;display:grid;place-items:center;cursor:pointer}
 .arrow:hover{background:rgba(255,255,255,.2)}.arrow:disabled{opacity:.15;cursor:default}
 .arrow:focus-visible{outline:2px solid var(--bl);outline-offset:3px}
 .arrow.l{left:14px}.arrow.r{right:110px}
@@ -166,6 +166,16 @@ function showAlts(idx){
     const rp=pageEls[k+1]&&pageEls[k+1].querySelector('img');if(rp){rp.dataset.orig=rp.dataset.orig||rp.getAttribute('src');rp.src=a.r||rp.dataset.orig}
     altsEl.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b))};
 }
+function arrowPos(i,last,port){
+  const L=document.getElementById('prev'),R=document.getElementById('next');
+  const single=!port&&innerWidth>700&&(i===0||i===last)&&!el.style.transform;
+  if(!single){L.style.transform=R.style.transform='';return}
+  const zr=document.getElementById('zoomer').getBoundingClientRect(),W=el.offsetWidth,gap=24,aw=52;
+  const pl=zr.left+W/4,pr=zr.left+W*3/4;
+  L.style.transform='translate('+Math.round(pl-gap-aw-14)+'px,-50%)';
+  R.style.transform='translate('+Math.round(pr+gap-(innerWidth-110-aw))+'px,-50%)';
+}
+addEventListener('resize',()=>{try{upd(pf.getCurrentPageIndex())}catch(e){}});
 function upd(i){
   const last=pages.length-1;
   let idx=(i===0||i===last||pf.getOrientation()==='portrait')?[i]:(i%2?[i,i+1]:[i-1,i]);
@@ -174,7 +184,7 @@ function upd(i){
   now.innerHTML=idx.length?`<b>${[...new Set(idx.map(k=>pages[k].t))].map(esc).join(' · ')}</b><span>${idx.length>1?'Pages '+num(idx[0])+'–'+num(idx[1]):'Page '+num(idx[0])} of ${real.length}</span>`:'<b>Inside back cover</b><span>&nbsp;</span>';
   const port=pf.getOrientation()==='portrait';el.classList.toggle('cover',!port&&i===0);el.classList.toggle('backc',!port&&i===last);
   document.getElementById('prev').disabled=i===0;document.getElementById('first').disabled=i===0;
-  document.getElementById('next').disabled=false;document.getElementById('next').title=i>=last?'Back to the front':'Next page';
+  document.getElementById('next').disabled=false;document.getElementById('next').title=i>=last?'Back to the front':'Next page';arrowPos(i,last,port);
 }
 pf.on('flip',e=>{upd(e.data);place();jump.value=String(e.data)});
 const jump=document.getElementById('jump');jump.innerHTML='<option value="" disabled>Go to page…</option>'+pages.map((p,i)=>p.src?`<option value="${i}">${num(i)} · ${esc(p.t)}</option>`:'').join('');jump.value='0';jump.onchange=()=>{setZoom&&0;pf.flip(+jump.value)};pf.on('changeOrientation',()=>upd(pf.getCurrentPageIndex()));
