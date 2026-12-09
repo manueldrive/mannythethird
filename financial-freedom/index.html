@@ -59,7 +59,7 @@ option{background:#23281F}
 #typeBtn[aria-pressed=true]{background:transparent}
 .btn.note[aria-pressed=true]{background:#ACBAD4;color:#2E3429}
 .btn.note:disabled{display:none}
-#prev,#next,#first,#now,.bar .sep,#zout,#zfit,#zin,#noteBtn,#jump,#set,#typeBtn,#hint{display:none!important}
+#first,#now,.bar .sep,#zout,#zfit,#zin,#noteBtn,#jump,#set,#typeBtn,#hint{display:none!important}
 .nb{width:68px;border:0;background:none;color:var(--mute,#aab);border-radius:12px;padding:10px 0 8px;display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer;font:500 10px/1.1 'Inter Tight',system-ui,sans-serif;letter-spacing:.02em}
 .nb:hover{background:rgba(255,255,255,.08);color:#fff}.nb[aria-pressed=true]{background:rgba(255,255,255,.14);color:#fff}
 .nb:focus-visible{outline:2px solid #ACBAD4;outline-offset:2px}
@@ -146,7 +146,7 @@ const el=document.getElementById('book'),now=document.getElementById('now');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 el.innerHTML=pages.map((p,i)=>`<div class="page${p.src?'':' blank'}" ${i===0||i===pages.length-1?'data-density="hard"':''}>${p.src?`<img src="${esc(p.src)}" alt="${esc(p.t)}" draggable="false">`:''}</div>`).join('');
 const real=pages.filter(p=>p.src),num=i=>real.indexOf(pages[i])+1;
-const fit=()=>{const mob=innerWidth<700,h=Math.min(innerHeight-(mob?140:32),1056),w=Math.min(h/1.294,mob?innerWidth-24:(innerWidth-96-48)/2,816);return{w:Math.round(w),h:Math.round(w*1.294)}};
+const fit=()=>{const mob=innerWidth<700,h=Math.min(innerHeight-(mob?140:32),1056),w=Math.min(h/1.294,mob?innerWidth-24:(innerWidth-96-48-160)/2,816);return{w:Math.round(w),h:Math.round(w*1.294)}};
 const s=fit();
 const pf=new St.PageFlip(el,{width:s.w,height:s.h,size:'fixed',showCover:true,maxShadowOpacity:.45,flippingTime:850,mobileScrollSupport:false,showPageCorners:false,usePortrait:innerWidth<700,autoSize:true});
 pf.loadFromHTML(el.querySelectorAll('.page'));
