@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="robots" content="noindex, nofollow">
+<base href="/games/sketchbook-handheld/">
+<title>Lina's Sketchbook</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #f1e4cf; overflow: hidden; }
+  body { display: flex; align-items: center; justify-content: center; font-family: ui-rounded, "SF Pro Rounded", system-ui, sans-serif; color: #4a3560; }
+  /* the game draws at 640 x 480; scale it up to fill the window, keeping its shape */
+  #canvas, #loadingCanvas { width: min(100vw, calc(100vh * 4 / 3)); height: min(100vh, calc(100vw * 3 / 4)); image-rendering: auto; display: block; }
+  #canvas { visibility: hidden; position: absolute; inset: 0; margin: auto; }
+  #back { position: fixed; bottom: 10px; left: 10px; z-index: 3; padding: 8px 14px; border-radius: 18px; background: rgba(255,248,236,.85); color: #2b2350; text-decoration: none; font-weight: 700; font-size: 14px; }
+</style>
+</head>
+<body>
+<a id="back" href="/games/">← Games</a>
+<canvas id="loadingCanvas" oncontextmenu="event.preventDefault()" width="640" height="480"></canvas>
+<canvas id="canvas" oncontextmenu="event.preventDefault()" tabindex="0"></canvas>
+<script>
+  var lc = document.getElementById('loadingCanvas').getContext('2d');
+  function drawLoadingText(text) {
+    lc.fillStyle = '#f1e4cf'; lc.fillRect(0, 0, 640, 480);
+    lc.font = '600 26px ui-rounded, system-ui, sans-serif'; lc.textAlign = 'center'; lc.fillStyle = '#6b3fa0';
+    lc.fillText("Lina's Sketchbook", 320, 210);
+    lc.font = '18px ui-rounded, system-ui, sans-serif'; lc.fillStyle = '#8a6a9a';
+    lc.fillText(text, 320, 250);
+  }
+  window.onload = function () { window.focus(); };
+  window.onclick = function () { window.focus(); document.getElementById('canvas').focus(); };
+  window.addEventListener('keydown', function (e) { if ([32, 37, 38, 39, 40].indexOf(e.keyCode) > -1) e.preventDefault(); }, false);
+  var Module = {
+    arguments: ['./game.love'],
+    INITIAL_MEMORY: 268435456,
+    printErr: console.error.bind(console),
+    canvas: (function () {
+      var c = document.getElementById('canvas');
+      c.addEventListener('webglcontextlost', function (e) { e.preventDefault(); drawLoadingText('Something went wrong. Reload the page.'); }, false);
+      return c;
+    })(),
+    setStatus: function (text) {
+      if (text) drawLoadingText(text);
+      else if (Module.remainingDependencies === 0) {
+        document.getElementById('loadingCanvas').style.display = 'none';
+        document.getElementById('canvas').style.visibility = 'visible';
+      }
+    },
+    totalDependencies: 0, remainingDependencies: 0,
+    monitorRunDependencies: function (left) {
+      this.remainingDependencies = left; this.totalDependencies = Math.max(this.totalDependencies, left);
+      Module.setStatus(left ? 'Loading… (' + (this.totalDependencies - left) + '/' + this.totalDependencies + ')' : 'Ready!');
+    }
+  };
+  Module.setStatus('Downloading…');
+  window.onerror = function () { Module.setStatus('Something went wrong. Reload the page.'); };
+  var applicationLoad = function () { Love(Module); };
+</script>
+<script src="game.js"></script>
+<script async src="love.js" onload="applicationLoad(this)"></script>
+</body>
+</html>
