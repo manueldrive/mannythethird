@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Miles’s Dream</title>
+<style>
+:root{--cream:#fff6e4;--ink:#2a2350;--gold:#f2c14e}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#f3d9b8;font-family:"Baloo 2",system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);touch-action:none;user-select:none;-webkit-user-select:none}
+canvas{display:block;width:100vw;height:100vh}
+#hud{position:fixed;left:14px;top:12px;display:flex;align-items:center;gap:8px;font-weight:700;font-size:28px;color:#fff;text-shadow:0 2px 4px rgba(60,30,10,.55);pointer-events:none}
+#hud img{width:40px;height:40px}
+#top{position:fixed;right:12px;top:12px;display:flex;gap:8px}
+.icon{width:44px;height:44px;border-radius:50%;border:none;background:rgba(255,246,228,.35);color:#fff;font-size:20px;display:grid;place-items:center;cursor:pointer}
+.icon:focus-visible{outline:3px solid #fff}
+#touch{position:fixed;inset:auto 0 0 0;height:150px;display:none;pointer-events:none}
+.touch #touch{display:block}
+.tb{position:absolute;bottom:22px;width:84px;height:84px;border-radius:50%;background:rgba(255,246,228,.4);border:3px solid rgba(255,255,255,.7);pointer-events:auto;display:grid;place-items:center;font-size:34px;color:#fff;text-shadow:0 2px 4px rgba(0,0,0,.3)}
+#tl{left:22px}#tr{left:120px}#tj{right:26px;width:100px;height:100px;bottom:30px}
+#title{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:18px;background:url(a/ocean.webp) center/cover}
+#title img{width:min(860px,88vw);filter:drop-shadow(0 4px 12px rgba(90,50,20,.45))}
+#start{font:inherit;font-weight:700;font-size:28px;padding:12px 52px;border-radius:999px;border:4px solid var(--gold);background:var(--cream);color:var(--ink);cursor:pointer;box-shadow:0 4px 0 rgba(120,70,20,.35)}
+#start:focus-visible{outline:3px solid #fff;outline-offset:4px}
+#hint{font-size:16px;font-weight:600;color:#fff;text-shadow:0 1px 4px rgba(60,30,10,.7);margin:0}
+#load{font-size:18px;color:#fff;text-shadow:0 1px 4px rgba(60,30,10,.7)}
+</style></head><body>
+<canvas id="cv"></canvas>
+<div id="hud" aria-live="polite"><img src="a/t_coin.webp" alt=""><span id="count">0</span></div>
+<div id="top"><button class="icon" id="mute" aria-label="Music on">♪</button><button class="icon" id="again" aria-label="Start over">↺</button></div>
+<div id="touch"><div class="tb" id="tl" aria-label="Left">◀</div><div class="tb" id="tr" aria-label="Right">▶</div><div class="tb" id="tj" aria-label="Jump">⤒</div></div>
+<div id="title"><img src="a/title.webp" alt="Miles’s Dream"><button id="start" disabled>Loading…</button><p id="hint">Arrows or D-pad to sail and walk · Space or A to jump</p></div>
+<script>
+// ===================== Miles's Dream =====================
+// Sail the ship to an island, walk the plank, hop to the X, dig up the treasure,
+// carry it back to the ship, and sail on for the next one.
+const SIZES={"m_idle0": [118, 221], "m_idle1": [118, 221], "m_walk0": [115, 220], "m_walk1": [101, 222], "m_walk2": [116, 220], "m_walk3": [101, 222], "m_run0": [135, 220], "m_run1": [124, 220], "m_run2": [118, 220], "m_run3": [126, 220], "m_jump0": [145, 212], "m_jump1": [144, 200], "m_spyglass": [152, 214], "m_dig": [147, 201], "m_carry": [128, 232], "m_surprised": [118, 218], "m_wave": [140, 219], "s_hull": [900, 410], "s_mast": [441, 800], "s_crowsnest": [335, 536], "s_flag": [388, 415], "s_wheel": [360, 364], "s_plank": [565, 299], "s_cannon": [392, 325], "s_anchor": [310, 397], "s_barrel": [278, 339], "s_barrel_side": [366, 320], "s_barrel_rope": [241, 312], "s_crate": [330, 323], "s_crate_low": [325, 280], "s_rope": [372, 278], "isle_twinpalm": [603, 572], "isle_shell": [532, 440], "isle_hut": [566, 553], "isle_arch": [579, 397], "isle_palm": [382, 529], "isle_coral": [527, 543], "isle_dock": [549, 520], "isle_x": [640, 349], "t_chest_open": [420, 406], "t_chest_closed": [420, 368], "t_map_rolled": [413, 411], "t_map_open": [420, 317], "t_shovel": [335, 400], "t_parrot_perch": [321, 505], "t_parrot_fly": [420, 365], "t_coin": [291, 295], "t_coins": [420, 243], "t_crab": [420, 337], "t_starfish": [407, 388], "t_whale": [420, 320], "t_bottle": [420, 301], "w_sea_far": [1800, 195], "w_sea_near": [1800, 217], "w_seabed": [1800, 235], "ocean": [1697, 900], "title": [1100, 321], "m_cwalk0": [128, 258], "m_cwalk1": [119, 271], "m_cwalk2": [128, 257], "m_cwalk3": [121, 271], "o_pillar": [485, 616], "o_ledges": [560, 360], "o_crates": [524, 501], "o_rock_l": [454, 271], "o_sandbar": [354, 227], "o_rock_m": [369, 223], "o_sandbar2": [435, 160], "o_rock_s": [287, 178], "o_turtle1": [526, 338], "o_conch": [482, 319], "o_raft": [560, 293], "o_turtle0": [540, 309], "pf5": [156, 172], "pf0": [178, 155], "pf3": [186, 130], "pf4": [196, 118], "pf2": [185, 128], "pf1": [174, 107], "dol2": [420, 256], "dol1": [420, 278], "dol3": [420, 260], "dol0": [356, 200], "wh1": [371, 299], "wh2": [353, 259], "wh0": [371, 242], "spl2": [263, 205], "spl1": [198, 151], "spl0": [155, 112], "mw2": [164, 223], "mw0": [167, 221], "mw1": [170, 206], "fish": [389, 197]};
+const cv=document.getElementById('cv'),g=cv.getContext('2d');
+const rnd=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,t)=>a+(b-a)*t,smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t)};
+if(matchMedia('(pointer:coarse)').matches)document.body.classList.add('touch');
+
+// ---------- pictures ----------
+const IMG={};
+function loadAll(){return Promise.all(Object.keys(SIZES).map(n=>new Promise(r=>{const i=new Image();i.onload=()=>{IMG[n]=i;r()};i.onerror=()=>r();i.src='a/'+n+'.webp'})))}
+const MPX=221;                       // Miles's picture pixels per world unit (he is 1 unit tall)
+
+// ---------- camera ----------
+let W=0,H=0,DPR=1,PPU=100;
+const cam={x:0,y:1.95,z:7.2};
+function resize(){DPR=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;g.setTransform(DPR,0,0,DPR,0,0);PPU=H/cam.z}
+addEventListener('resize',resize);resize();
+const sx=x=>W/2+(x-cam.x)*PPU,sy=y=>H/2-(y-cam.y)*PPU;
+// draw a picture: (x,y) is its bottom-centre unless oy says otherwise; w = world width
+function pic(name,x,y,w,o={}){const im=IMG[name];if(!im)return;const h=w*im.height/im.width;
+  g.save();g.globalAlpha=o.a??1;g.translate(sx(x),sy(y));if(o.r)g.rotate(-o.r);g.scale((o.flip?-1:1),1);
+  g.drawImage(im,-w*PPU*(o.ox??.5),-h*PPU*(o.oy??1),w*PPU,h*PPU);g.restore()}
+
+// ---------- the ship ----------
+// hull picture 900x410; fractions measured on the painting: stern deck, mid deck, bow deck
+const HULL_W=7.2,HULL_H=HULL_W*410/900,HULL_SINK=.95;
+const ship={x:0,v:0,bob:0,rock:0,anchored:false,stops:0};
+const hy=f=>-HULL_SINK+(1-f)*HULL_H;          // world height of a point f of the way down the hull picture
+const hx=f=>(f-.5)*HULL_W;                    // world x (relative to the ship) of a point f across the picture
+function shipPlatforms(){const b=ship.bob,X=ship.x;
+  return [{x0:X+hx(.05),x1:X+hx(.27),y0:hy(.215)+b,y1:hy(.215)+b,ship:1},     // stern deck by the wheel
+    {x0:X+hx(.27),x1:X+hx(.31),y0:hy(.215)+b,y1:hy(.47)+b,ship:1},            // steps down
+    {x0:X+hx(.31),x1:X+hx(.585),y0:hy(.47)+b,y1:hy(.47)+b,ship:1,mid:1},        // the main deck
+    {x0:X+hx(.585),x1:X+hx(.66),y0:hy(.47)+b,y1:hy(.24)+b,ship:1},            // steps up to the bow
+    {x0:X+hx(.66),x1:X+hx(.79),y0:hy(.24)+b,y1:hy(.24)+b,ship:1}]}            // the bow
+const WHEEL_F=.17,DECK_F=.45;
+
+// ---------- islands and the things between them ----------
+// every piece: picture, world width, and its walkable tops as [from, to, height] fractions of the picture
+const PIECE={
+  isle_twinpalm:{w:3.3,segs:[[.1,.9,.63]]},isle_shell:{w:2.9,segs:[[.1,.9,.55]]},isle_hut:{w:3.1,segs:[[.1,.9,.70]]},isle_arch:{w:3.0,segs:[[.1,.9,.2]]},
+  isle_palm:{w:2.3,segs:[[.1,.9,.6]]},isle_coral:{w:2.9,segs:[[.1,.9,.55]]},isle_dock:{w:3.1,segs:[[.08,.62,.6]]},isle_x:{w:3.7,segs:[[.1,.9,.5]]},
+  o_rock_s:{w:.95,segs:[[.18,.8,.1]]},o_rock_m:{w:1.15,segs:[[.15,.85,.09]]},o_rock_l:{w:1.5,segs:[[.12,.88,.08]]},
+  o_sandbar:{w:1.3,segs:[[.18,.75,.24]]},o_sandbar2:{w:1.45,segs:[[.22,.78,.14]]},
+  o_pillar:{w:1.9,segs:[[.12,.62,.27]]},                                 // a tall rock with a palm; the X can be on top
+  o_ledges:{w:3.4,segs:[[.1,.37,.42],[.39,.88,.16]]},                    // two big natural steps
+  o_crates:{w:1.9,segs:[[.02,.25,.57],[.26,.48,.32],[.5,.96,.06]]},      // crate-and-barrel stairs
+  o_conch:{w:1.6,segs:[[.06,.5,.19]],bounce:1},                          // a springy shell: boing!
+  o_turtle0:{w:1.8,segs:[[.15,.66,.07]],move:1},o_raft:{w:1.9,segs:[[.15,.78,.08]],move:1}};
+const PLAIN=['isle_twinpalm','isle_shell','isle_hut','isle_arch','isle_palm','isle_coral','isle_dock'];
+const ROCKS=['o_rock_s','o_rock_m','o_rock_l','o_sandbar','o_sandbar2'];
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const pieceH=k=>{const im=SIZES[k];return PIECE[k].w*im[1]/im[0]};
+// recipes from easiest to hardest; the game moves up one after two clean trips and down after a wet one
+const RECIPES=[
+  ()=>['I','X'],                                   // 0: two islands, one hop
+  ()=>['I','R','X'],                               // 1: a stepping stone
+  ()=>['I','R','R','X'],                           // 2: two stones in a row
+  ()=>['I','R',pick(['o_ledges','o_crates']),'X'],          // 3: climb some steps
+  ()=>['I','R','o_crates','o_pillar*'],            // 4: treasure on top of the tall rock
+  ()=>['I','R','o_conch','o_pillar*'],             // 5: the shell bounces you up to it
+  ()=>['I',pick(['o_turtle0','o_raft']),'R','X'],  // 6: ride the turtle or the raft
+  ()=>['I','R','R',pick(['o_turtle0','o_raft']),'R',pick(['o_ledges','o_crates']),'X'],   // 7: a long trip
+  ()=>['I','R','o_conch','o_pillar','R',pick(['o_turtle0','o_raft']),'R','X']];           // 8: everything
+let trip=null;
+function newTrip(n){
+  const anchorX=ship.x+26+(n?0:-12);
+  const bowX=anchorX+hx(.79);
+  const L=clamp(G.level|0,0,RECIPES.length-1);
+  // sometimes play an easier recipe for fun, but most trips use the current level
+  const r=RECIPES[Math.random()<.25&&L>0?Math.floor(rnd(Math.max(0,L-2),L)):L]();
+  const prev=trip?trip.isles.map(t=>t.k):[];
+  const plain=PLAIN.filter(k=>!prev.includes(k)).sort(()=>Math.random()-.5);let pi=0;
+  const isles=[];let h=.85,edge=bowX+1.55;
+  const gapBase=.45+Math.min(.2,L*.03);
+  r.forEach((code,i)=>{let k=code,xHere=false;
+    if(code==='I')k=plain[pi++%plain.length];if(code==='X'){k='isle_x';xHere=true}if(code==='R')k=pick(ROCKS);
+    if(k.endsWith('*')){k=k.slice(0,-1);xHere=true}
+    const d=PIECE[k],H=pieceH(k),it={k,w:d.w,H,move:d.move,bounce:d.bounce,off:0,dx:0,ph:rnd(0,6)};
+    // how high its first (lowest-left) step sits
+    let y0;
+    if(i===0)y0=.85;
+    else if(k.startsWith('o_rock')||k.startsWith('o_sandbar'))y0=clamp(h+rnd(-.35,.15),.3,1.0);
+    else if(d.move)y0=.3;
+    else if(k==='o_conch')y0=clamp(h-.2,.35,.7);
+    else if(k==='o_pillar')y0=r[i-1]==='o_conch'?h+1.5:h+rnd(.4,.6);
+    else y0=clamp(h+rnd(-.2,.35),.45,1.2);
+    const s0=d.segs[0];it.base=y0-(1-s0[2])*H;
+    const left=s0[0]*d.w-d.w/2;
+    if(d.move){it.amp=.55;edge+=.2}                     // leave room for it to swim back and forth
+    it.cx=edge-left;
+    it.segs=d.segs.map(([f0,f1,ft])=>({x0:it.cx+(f0-.5)*d.w,x1:it.cx+(f1-.5)*d.w,y:it.base+(1-ft)*H}));
+    it.x0=it.segs[0].x0;it.x1=Math.max(...it.segs.map(q=>q.x1));it.top=it.segs[0].y;
+    const last=it.segs[it.segs.length-1];h=last.y;
+    if(xHere){it.xSpot=(last.x0+last.x1)/2+(k==='isle_x'?.1:0);it.xY=last.y}
+    isles.push(it);
+    edge=it.x1+(d.move?.2:0)+(k==='o_conch'?.35:rnd(gapBase,gapBase+.2))});
+  const xi=isles.find(t=>t.xSpot!=null);
+  const plainIsles=isles.filter(t=>t.k.startsWith('isle_')&&t!==xi);
+  const crab=plainIsles.length&&Math.random()<.7?pick(plainIsles):null;
+  const starOn=plainIsles.length>1?plainIsles[1]:null;
+  return {anchorX,isles,level:L,xSpot:xi.xSpot,xIsle:xi,crab:crab?{isle:crab,x:crab.cx,dir:1}:null,dug:false,falls:0,
+    star:starOn?{isle:starOn,x:starOn.cx+rnd(-.5,.5)}:null}}
+function updatePieces(dt){if(!trip)return;const T=performance.now()/1000;
+  for(const it of trip.isles)if(it.move){const o=Math.sin(T*1.15+it.ph)*it.amp;it.dx=o-it.off;it.off=o}}
+function islePlatforms(){if(!trip||!ship.anchored&&!trip.near)return [];
+  const l=[];for(const it of trip.isles)for(const q of it.segs){const bob=it.move?Math.sin(performance.now()/1000*2+it.ph)*.03:0;
+    l.push({x0:q.x0+it.off,x1:q.x1+it.off,y0:q.y+bob,y1:q.y+bob,isle:it,dx:it.dx||0,bounce:it.bounce,move:it.move})}
+  if(trip.plank>0){const b=ship.bob,bx=ship.x+hx(.79),byy=hy(.24)+b,it=trip.isles[0];
+    const ex=lerp(bx,it.x0+.25,trip.plank);l.push({x0:bx-.05,x1:ex,y0:byy,y1:lerp(byy,it.top,trip.plank),plank:1})}
+  return l}
+
+// ---------- Miles ----------
+const M={x:0,y:0,vx:0,vy:0,dir:1,air:false,on:null,anim:0,state:'wheel',carry:false,t:0,lastSafe:null,coyote:0,buf:0,still:0};
+const WALK=1.4,RUN=3.1,JUMPV=4.7,GRAV=11;
+function platforms(){return shipPlatforms().concat(islePlatforms())}
+function yOn(p,x){const t=clamp((x-p.x0)/((p.x1-p.x0)||1),0,1);return lerp(p.y0,p.y1,t)}
+
+// ---------- the story of one trip ----------
+const G={phase:'title',t:0,count:0,muted:false,fx:[],coins:[],pile:0,level:0,streak:0};
+try{G.level=+(localStorage.getItem('milesLevel')||0)}catch(e){}
+function resetGame(){ship.x=0;ship.v=0;ship.anchored=false;G.count=0;G.pile=0;updCount();G.fx=[];G.coins=[];
+  trip=newTrip(0);setPhase('sail');}
+function setPhase(p){G.phase=p;G.t=0;
+  if(p==='sail'){M.state='wheel';M.carry=false;ship.anchored=false;trip.plank=0;music.set('sea')}
+  if(p==='anchor'){M.state='wheel';sfx('anchor');for(let i=0;i<14;i++)G.fx.push({k:'drop',x:ship.x+hx(.86)+rnd(-.2,.2),y:0,vx:rnd(-.5,.5),vy:rnd(1,2.6),t:0,life:rnd(.6,1)})}
+  if(p==='walk'){M.state='free';music.set('island')}
+  if(p==='stow'){M.state='lock';M.stowFrom=M.x}
+  if(p==='hop'){M.state='free';M.carry=false;M.air=false}}
+function updCount(){document.getElementById('count').textContent=G.count}
+
+// ---------- input ----------
+const keys={};let padState={x:0,a:false,start:false},touchX=0,touchJump=false;
+addEventListener('keydown',e=>{if(e.repeat)return;keys[e.code]=true;if(['Space','ArrowUp','KeyW'].includes(e.code)){e.preventDefault();pressJump()}
+  if(G.phase==='title'&&(e.code==='Enter'||e.code==='Space'))begin()});
+addEventListener('keyup',e=>{keys[e.code]=false});
+function bindHold(id,fn){const el=document.getElementById(id);el.addEventListener('pointerdown',e=>{e.preventDefault();fn(true)});['pointerup','pointercancel','pointerleave'].forEach(v=>el.addEventListener(v,()=>fn(false)))}
+bindHold('tl',d=>touchX=d?-1:(touchX===-1?0:touchX));bindHold('tr',d=>touchX=d?1:(touchX===1?0:touchX));bindHold('tj',d=>{if(d)pressJump()});
+function pollPad(){const p=[...(navigator.getGamepads?navigator.getGamepads():[])].find(Boolean);if(!p)return;
+  let x=Math.abs(p.axes[0])>.3?p.axes[0]:0;if(p.buttons[14]?.pressed)x=-1;if(p.buttons[15]?.pressed)x=1;padState.x=x;
+  const a=p.buttons[0]?.pressed||p.buttons[1]?.pressed||p.buttons[12]?.pressed;if(a&&!padState.a){if(G.phase==='title')begin();else pressJump()}padState.a=a;
+  const st=p.buttons[9]?.pressed;if(st&&!padState.start&&G.phase==='title')begin();padState.start=st;
+  padState.run=p.buttons[2]?.pressed||p.buttons[3]?.pressed||p.buttons[4]?.pressed||p.buttons[5]?.pressed}
+function inputX(){let x=(keys.ArrowRight||keys.KeyD?1:0)-(keys.ArrowLeft||keys.KeyA?1:0)+touchX+padState.x;return clamp(x,-1,1)}
+const running=()=>!!(keys.ShiftLeft||keys.ShiftRight||padState.run);
+function pressJump(){if(G.phase!=='walk'||M.state!=='free')return;
+  if(M.air&&!(M.coyote>0)){M.buf=.14;return}M.air=true;M.on=null;M.coyote=0;M.vy=JUMPV;sfx('jump')}
+
+// ---------- update ----------
+function update(dt){G.t+=dt;const T=performance.now()/1000;
+  ship.bob=Math.sin(T*1.3)*(ship.anchored?.03:.06);ship.rock=Math.sin(T*1.1)*(ship.anchored?.006:.014);
+  const ix=inputX();
+  if(G.phase==='sail'){
+    // hold right to sail; the ship slows to a stop by the next island on its own
+    const dist=trip.anchorX-ship.x;let target=ix>0?3.4:ix<0?0:1.1;
+    if(dist<7)target=Math.min(target,Math.max(.25,dist*.5));
+    ship.v+=(target-ship.v)*Math.min(1,dt*(ix>0?1.1:.7));ship.x+=ship.v*dt;
+    trip.near=dist<12;
+    if(dist<.05){ship.x=trip.anchorX;ship.v=0;ship.anchored=true;setPhase('anchor')}}
+  else if(G.phase==='anchor'){trip.plank=smooth((G.t-.6)/.9);if(G.t>1.6){trip.plank=1;setPhase('walk')}}
+  else if(G.phase==='stow'){
+    const deckX=ship.x+hx(DECK_F)+.45,k=smooth(G.t/.8);M.x=lerp(M.stowFrom,deckX,k);M.y=yOn(shipPlatforms().reduce((a,p)=>M.x>=p.x0-.01&&M.x<=p.x1+.01?p:a,shipPlatforms()[2]),M.x);M.vx=k<1?-1:0;M.anim+=k<1?1/60*8:0;M.dir=deckX<M.stowFrom?-1:1;
+    if(G.t>.8&&!G.snd){G.snd=1;sfx('chest')}
+    if(G.t>1.1&&!G.opened){G.opened=1;for(let i=0;i<14;i++)G.coins.push({x:ship.x+hx(DECK_F),y:hy(.47)+.5,vx:rnd(-1.6,1.6),vy:rnd(3,5.5),t:0,d:rnd(0,.5)})}
+    if(G.t>3.4){G.opened=0;G.snd=0;G.count++;updCount();G.pile=Math.min(6,G.pile+1);
+      if(trip.falls===0){G.streak++;if(G.streak>=2){G.level=Math.min(RECIPES.length-1,G.level+1);G.streak=0}}else{G.streak=0;if(trip.falls>=3)G.level=Math.max(0,G.level-1)}
+      try{localStorage.setItem('milesLevel',G.level)}catch(e){}
+      trip.plank=0;trip.near=false;const old=trip;trip=newTrip(G.count);trip.old=old;setPhase('hop')}}
+  else if(G.phase==='hop'){   // Miles walks back along the deck and up the steps to take the wheel
+    const wheelX=ship.x+hx(WHEEL_F+.04);if(M.x<=wheelX+.04&&!M.air){M.x=wheelX;M.vx=0;setPhase('sail');trip.old=null}}
+  // where Miles is
+  if(M.state==='wheel'||G.phase==='sail'||G.phase==='anchor'){M.x=ship.x+hx(WHEEL_F+.04);M.y=hy(.215)+ship.bob;M.vx=0;M.vy=0;M.air=false;M.dir=1;M.on=null}
+  else if(M.state==='free'){moveMiles(dt,G.phase==='hop'?-1:ix,G.phase==='hop')}
+  else if(M.state==='dig'){M.t+=dt;if(Math.random()<dt*14)G.fx.push({k:'sand',x:M.x-.25+rnd(-.1,.1),y:M.y+.05,vx:rnd(-1.2,.2),vy:rnd(1,2.2),t:0,life:.6});
+    if(M.t>1.7){M.state='wow';M.t=0;trip.dug=true;sfx('whatThe');setTimeout(()=>sfx('chestUp'),650);for(let i=0;i<20;i++)G.fx.push({k:'spark',x:M.x+rnd(-.5,.5),y:M.y+rnd(.6,1.6),vx:rnd(-.4,.4),vy:rnd(-.2,.6),t:0,life:rnd(.6,1.2)})}}
+  else if(M.state==='wow'){M.t+=dt;if(M.t>1.0){M.state='free';M.carry=true}}   // "what the?!" - hands on cheeks as the chest pops out
+  else if(M.state==='rescue'){M.t+=dt;const r=M.rescue,k=M.t;
+    if(k<.7){M.y=lerp(-.8,-.2,smooth(k/.7))}
+    else if(k<1.6){const u=smooth((k-.7)/.9);M.x=lerp(r.x,r.to.x,u);M.y=lerp(-.2,r.to.y,u)+Math.sin(u*Math.PI)*1.6;if(!r.boing){r.boing=1;sfx('boing')}}
+    else{M.x=r.to.x;M.y=r.to.y;M.state='free';M.air=false;M.on=r.to.p;M.vy=0}}
+  // the treasure trip: dig at the X, take it home
+  if(G.phase==='walk'&&M.state==='free'&&!M.air&&!trip.dug&&M.on&&M.on.isle===trip.xIsle&&Math.abs(M.on.y0-trip.xIsle.xY)<.05&&Math.abs(M.x-trip.xSpot)<.45&&Math.abs(M.vx)<.6){
+    M.still+=dt;if(M.still>.25){M.state='dig';M.t=0;M.still=0;M.vx=0;sfx('dig')}}else M.still=0;
+  if(G.phase==='walk'&&M.carry&&!M.air&&M.on&&M.on.ship){setPhase('stow');M.carry=false;M.dir=1}
+  // camera
+  let tx,ty;if(G.phase==='sail'||G.phase==='anchor'){tx=ship.x+1+ship.v*.35+(trip.near?1.2:0);ty=1.95}else{tx=M.x+.8;ty=Math.max(1.3,M.y+.7)}
+  if(G.phase==='stow'){tx=ship.x+hx(DECK_F)+.5;ty=1.95}
+  cam.x+=(tx-cam.x)*Math.min(1,dt*2.4);cam.y+=(ty-cam.y)*Math.min(1,dt*2);
+  const zT=(G.phase==='sail'||G.phase==='anchor'||G.phase==='stow'||G.phase==='hop')?6.6:4.7;cam.z+=(zT-cam.z)*Math.min(1,dt*1.5);PPU=H/cam.z;
+  // crab scuttles back and forth
+  if(trip&&trip.crab){const c=trip.crab,it=c.isle;c.x+=c.dir*dt*.45;if(c.x>it.x1-.25)c.dir=-1;if(c.x<it.x0+.25)c.dir=1}
+  for(const f of G.fx){f.t+=dt;f.x+=f.vx*dt;f.y+=f.vy*dt;f.vy-=(f.k==='spark'?0:6)*dt}G.fx=G.fx.filter(f=>f.t<f.life);
+  for(const c of G.coins){c.t+=dt;if(c.t<c.d)continue;c.x+=c.vx*dt;c.y+=c.vy*dt;c.vy-=7*dt;if(!c.p&&c.vy<0&&c.t>c.d+.35){c.p=1;sfx('coin')}}G.coins=G.coins.filter(c=>c.t<2.4);
+  updatePieces(dt);updateParrot(dt);updateSea(dt);
+  music.update({phase:G.phase})}
+
+function moveMiles(dt,ix,auto){
+  const sp=(auto?WALK*1.15:M.carry?WALK*.85:(running()?RUN:WALK))*Math.abs(ix);const target=Math.abs(ix)>.05?sp*Math.sign(ix):0;
+  M.vx+=(target-M.vx)*Math.min(1,dt*10);M.x+=M.vx*dt;if(Math.abs(M.vx)>.4)M.dir=M.vx>0?1:-1;
+  const minX=ship.x+hx(.06),maxX=trip.isles[trip.isles.length-1].x1+.6;M.x=clamp(M.x,minX,maxX);
+  if(M.coyote>0)M.coyote-=dt;if(M.buf>0)M.buf-=dt;
+  const P=platforms();
+  if(M.air){const py=M.y;M.vy-=GRAV*dt;M.y+=M.vy*dt;
+    if(M.vy<=0)for(const p of P){if(M.x<p.x0-.22||M.x>p.x1+.22)continue;const y=yOn(p,M.x);if(py>=y-.08&&M.y<=y+.02){land(p,y);break}}
+    if(M.air&&M.y<-.35){M.state='rescue';trip.falls++;M.t=0;sfx('splash');for(let i=0;i<18;i++)G.fx.push({k:'drop',x:M.x+rnd(-.3,.3),y:0,vx:rnd(-1.2,1.2),vy:rnd(1.5,3.4),t:0,life:rnd(.6,1.1)});
+      const s=M.lastSafe||{x:ship.x+hx(.45),y:hy(.47),p:null};M.rescue={x:M.x,to:s}}}
+  else{let best=null,by=-9;for(const p of P){if(M.x<p.x0-.12||M.x>p.x1+.12)continue;const y=yOn(p,M.x);if(y<=M.y+.35&&y>by){by=y;best=p}}
+    if(best){M.y=by;M.on=best;M.x+=best.dx||0;if(!best.plank&&!best.ship&&!best.move&&!best.bounce&&M.x>best.x0+.15&&M.x<best.x1-.15)M.lastSafe={x:M.x,y:by,p:best};
+      else if(best.ship&&!best.plank&&best.mid)M.lastSafe={x:M.x,y:by,p:best}}
+    else{M.air=true;M.on=null;M.vy=0;M.coyote=.18}}
+  M.anim+=dt*(Math.abs(M.vx)>2?12:8)*(Math.abs(M.vx)>.2?1:0)}
+function land(p,y){if(p.bounce){M.y=y;M.vy=7.2;M.air=true;M.on=null;sfx('boing');for(let i=0;i<8;i++)G.fx.push({k:'spark',x:M.x+rnd(-.3,.3),y:y+rnd(0,.3),vx:rnd(-.6,.6),vy:rnd(0,.8),t:0,life:.7});return}
+  M.y=y;M.air=false;M.on=p;M.vy=0;if(M.buf>0){M.buf=0;pressJump()}}
+
+// ---------- drawing ----------
+function frame(){if(atWheel()&&M.state!=='free'){if(trip&&trip.near&&G.phase==='sail')return 'mw2';return Math.floor(performance.now()/1900)%3===1?'mw1':'mw0'}if(M.state==='wow')return 'm_surprised';if(M.state==='dig')return Math.floor(M.t*5)%2?'m_dig':'m_dig';
+  if(M.state==='rescue')return M.t<.7?'m_surprised':'m_jump0';
+  if(G.phase==='stow')return G.t<.8?'m_cwalk'+(Math.floor(M.anim)%4):G.t>1.0?'m_wave':'m_idle0';
+  if(M.carry)return Math.abs(M.vx)>.2&&!M.air?'m_cwalk'+(Math.floor(M.anim)%4):'m_cwalk3';
+  if(M.air)return M.vy>0?'m_jump0':'m_jump1';
+  if(Math.abs(M.vx)>.2){const r=Math.abs(M.vx)>2;return (r?'m_run':'m_walk')+(Math.floor(M.anim)%4)}
+  return (Math.floor(performance.now()/2400)%2)?'m_idle1':'m_idle0'}
+function drawMiles(){const f=frame(),im=IMG[f];if(!im)return;const w=im.width/MPX,h=im.height/MPX;
+  if(!M.air&&M.state!=='rescue')shadow(M.x,M.y,.55,.22);
+  if(M.state==='wow'){const k=smooth(M.t/.45);pic('t_chest_closed',M.x+.05,M.y+lerp(.1,1.05,k)+Math.sin(M.t*20)*.02*(1-k),.62,{a:Math.min(1,M.t*5)})}
+  let y=M.y,tilt=0,sq=1;if(M.state==='dig')y+=Math.abs(Math.sin(M.t*10))*.04;
+  if(M.carry&&!M.air){const p=M.anim*Math.PI/2;
+    if(Math.abs(M.vx)>.2){tilt=Math.sin(p)*.03;y+=Math.abs(Math.sin(p))*.025}   // side to side, up and down with each step
+    else{sq=1-.015*(1+Math.sin(performance.now()/260))}}                                                      // catching his breath
+  g.save();g.translate(sx(M.x),sy(y));g.rotate(tilt);g.scale(M.dir>0?-1:1,sq);g.drawImage(im,-w*PPU/2,-h*PPU,w*PPU,h*PPU);g.restore()}
+function drawSea(layer,par,y,h,a=1,speed=0){const im=IMG[layer];if(!im)return;const T=performance.now()/1000;
+  const w=h*im.width/im.height,px=w*PPU;const off=((cam.x*par+T*speed)*PPU)%px;const top=sy(y);
+  g.globalAlpha=a;for(let x=-off-px;x<W+px;x+=px)g.drawImage(im,x,top,px+1,h*PPU);g.globalAlpha=1}
+function drawSky(){const im=IMG.ocean;if(!im)return;const h=H*1.08,w=h*im.width/im.height;const off=(cam.x*PPU*.06)%(w*2);
+  // mirrored copies side by side so the painting repeats without a seam
+  for(let i=-1;i<Math.ceil(W/w)+2;i++){const x=i*w-off;g.save();if(i%2){g.translate(x+w,0);g.scale(-1,1);g.drawImage(im,0,-H*.04,w,h)}else g.drawImage(im,x,-H*.04,w,h);g.restore()}}
+const MAST_W=2.5,MAST_H=MAST_W*800/441,mastBase=()=>hy(.47)-.1;
+function yardPerch(){const b=ship.bob;return {x:ship.x+hx(.44)+(.8-.5)*MAST_W,y:mastBase()+b+(1-.25)*MAST_H}}
+function shadow(x,y,w,a=.28){g.fillStyle=`rgba(60,35,15,${a})`;g.beginPath();g.ellipse(sx(x),sy(y),w*PPU/2,w*PPU*.09,0,0,7);g.fill()}
+const atWheel=()=>M.state==='wheel'||G.phase==='sail'||G.phase==='anchor';
+function drawShip(){const X=ship.x,b=ship.bob,deck=hy(.47)+b,back=hy(.215)+b;
+  g.save();g.translate(sx(X),sy(-HULL_SINK+b));g.rotate(-ship.rock);g.translate(-sx(X),-sy(-HULL_SINK+b));
+  pic('s_mast',X+hx(.44),mastBase()+b,MAST_W);
+  pic('s_flag',X+hx(.07),back-.02,1.3);
+  // the ship's wheel on its post, standing behind the back railing
+  if(!atWheel()){const wx=X+hx(WHEEL_F),wy=back+.62,T=performance.now()/1000;g.fillStyle='#7a5230';g.fillRect(sx(wx)-.05*PPU,sy(wy),.1*PPU,(wy-back)*PPU);
+   pic('s_wheel',wx,wy,.82,{oy:.5,r:G.phase==='sail'?Math.sin(T*.8)*.25*Math.min(1,ship.v):0})}
+  pic('s_hull',X,-HULL_SINK+b,HULL_W);
+  // treasure sits on the deck in front of the rail, where Miles walks
+  if(G.pile){const w=.35+G.pile*.09;shadow(X+hx(.53),deck,w);pic('t_coins',X+hx(.53),deck-.03,w)}
+  if(G.phase==='stow'&&G.t>.8){shadow(X+hx(DECK_F),deck,.8);pic(G.t>1.1?'t_chest_open':'t_chest_closed',X+hx(DECK_F),deck-.03,.85)}
+  g.restore();
+  if(ship.anchored||G.phase==='anchor'){const ax=X+hx(.86),ay=hy(.32)+b;g.strokeStyle='rgba(120,90,50,.9)';g.lineWidth=Math.max(2,.04*PPU);g.beginPath();g.moveTo(sx(ax),sy(ay));g.lineTo(sx(ax+.1),sy(-.6));g.stroke()}}
+const FRONT=[[0,1.02],[0,.12],[.285,.12],[.285,.5],[.585,.52],[.62,.4],[.66,.3],[1,.3],[1,1.02]];
+function drawShipFront(){const X=ship.x,b=ship.bob,im=IMG.s_hull;if(!im)return;const hb=-HULL_SINK+b;
+  g.save();g.translate(sx(X),sy(hb));g.rotate(-ship.rock);g.translate(-sx(X),-sy(hb));
+  g.beginPath();FRONT.forEach(([fx,fy],i)=>{const x=sx(X+hx(fx)),y=sy(hb+(1-fy)*HULL_H);i?g.lineTo(x,y):g.moveTo(x,y)});g.closePath();g.clip();
+  pic('s_hull',X,hb,HULL_W);g.restore()}
+function drawPlank(){if(!trip||!(trip.plank>0))return;const p=islePlatforms().find(q=>q.plank);if(!p)return;
+  // a wooden gangplank: warm planks, two boards
+  const x0=sx(p.x0),y0=sy(p.y0),x1=sx(p.x1),y1=sy(p.y1),len=Math.hypot(x1-x0,y1-y0),ang=Math.atan2(y1-y0,x1-x0),t=.17*PPU;
+  g.save();g.translate(x0,y0);g.rotate(ang);g.lineJoin='round';
+  g.fillStyle='#b9824a';g.beginPath();g.roundRect(0,0,len,t,5);g.fill();
+  g.fillStyle='#9c6a3a';g.fillRect(0,t*.46,len,t*.1);
+  g.strokeStyle='rgba(70,45,25,.55)';g.lineWidth=2;g.beginPath();g.roundRect(0,0,len,t,5);g.stroke();
+  g.fillStyle='#6d4a2a';for(const f of [.08,.92]){g.beginPath();g.arc(len*f,t*.25,2.5,0,7);g.arc(len*f,t*.75,2.5,0,7);g.fill()}
+  g.restore()}
+function drawIsles(tr){if(!tr)return;const T=performance.now()/1000;
+  for(const it of tr.isles){const bob=it.move?Math.sin(T*2+it.ph)*.03:0;
+    if(it.move){g.fillStyle='rgba(255,255,255,.35)';g.beginPath();g.ellipse(sx(it.cx+it.off),sy(.02),it.w*.55*PPU,.07*PPU,0,0,7);g.fill()}   // ripples
+    pic(it.k,it.cx+it.off,it.base+bob,it.w,{flip:it.k==='o_turtle0'&&it.dx<0})}
+  const xi=tr.xIsle;if(xi&&xi.k!=='isle_x'&&!tr.dug){g.strokeStyle='rgba(150,95,45,.85)';g.lineWidth=.07*PPU;g.lineCap='round';
+    const x=sx(tr.xSpot),y=sy(xi.xY-.06),r=.17*PPU;g.beginPath();g.moveTo(x-r,y-r*.35);g.lineTo(x+r,y+r*.35);g.moveTo(x+r,y-r*.35);g.lineTo(x-r,y+r*.35);g.stroke()}
+  if(tr.star)pic('t_starfish',tr.star.x,tr.star.isle.top-.02,.42);
+  if(tr.crab){const c=tr.crab;pic('t_crab',c.x,c.isle.top-.02+Math.abs(Math.sin(performance.now()/90))*.02,.55,{flip:c.dir<0})}
+  if(!tr.dug){const T=performance.now()/1000;g.globalCompositeOperation='lighter';const gx=sx(tr.xSpot),gy=sy(tr.xIsle.xY+.05),r=(.5+.08*Math.sin(T*3))*PPU;
+    const R=g.createRadialGradient(gx,gy,0,gx,gy,r);R.addColorStop(0,'rgba(255,220,120,.55)');R.addColorStop(1,'rgba(255,220,120,0)');g.fillStyle=R;g.fillRect(gx-r,gy-r,r*2,r*2);g.globalCompositeOperation='source-over'}}
+const parrot={x:0,y:4,vx:0,vy:0,perched:true,face:-1};
+function updateParrot(dt){const T=performance.now()/1000,home=G.phase==='sail'||G.phase==='anchor'||G.phase==='hop'||G.phase==='stow'||G.phase==='title';
+  let tx,ty;if(home){const p=yardPerch();tx=p.x;ty=p.y}else{tx=M.x-.9*(M.dir||1);ty=M.y+1.75+Math.sin(T*1.7)*.08}
+  if(home&&parrot.perched){parrot.x=tx;parrot.y=ty;parrot.vx=parrot.vy=0;return}
+  // a soft spring: it glides after its target instead of jumping around
+  const k=7,c=4.2;parrot.vx+=((tx-parrot.x)*k-parrot.vx*c)*dt;parrot.vy+=((ty-parrot.y)*k-parrot.vy*c)*dt;
+  parrot.x+=parrot.vx*dt;parrot.y+=parrot.vy*dt;
+  if(Math.abs(parrot.vx)>.35)parrot.face=parrot.vx>0?1:-1;else if(!home)parrot.face=M.dir||1;
+  parrot.perched=home&&Math.hypot(tx-parrot.x,ty-parrot.y)<.08&&Math.hypot(parrot.vx,parrot.vy)<.4;
+  if(!home)parrot.perched=false}
+function drawParrot(){const T=performance.now()/1000;
+  if(parrot.perched){pic('t_parrot_perch',parrot.x,parrot.y-.06,.62,{flip:false});return}
+  const sp=Math.hypot(parrot.vx,parrot.vy),home=atWheel()||G.phase==='hop'||G.phase==='stow';let f;
+  if(home&&sp>.2&&Math.hypot(parrot.x-yardPerch().x,parrot.y-yardPerch().y)<.9)f='pf5';
+  else if(sp<.6&&Math.floor(T*.6)%3===2)f='pf4';
+  else f='pf'+(Math.floor(T*11)%4);
+  const im=IMG[f];if(!im)return;const w=.72*im.width/178;
+  pic(f,parrot.x,parrot.y,w,{oy:.55,flip:parrot.face>0,r:clamp(-parrot.vy*.06,-.25,.25)*(parrot.face>0?1:-1)})}
+// ---------- sea friends: dolphins, a whale and flying fish leaping as the ship goes by ----------
+const sea=[];let seaT=.8;
+function updateSea(dt){seaT-=dt;
+  if(seaT<=0){seaT=rnd(1.3,2.8);const r=Math.random(),half=W/PPU/2;let x=cam.x+rnd(-.2,1)*half;
+    x=cam.x+rnd(.15,.9)*half;   // mostly ahead of the ship, where Miles is looking
+    const blocked=xx=>Math.abs(xx-ship.x)<HULL_W*.6||(trip&&trip.isles.some(it=>xx>it.cx-it.w*.7&&xx<it.cx+it.w*.7));
+    for(let i=0;i<6&&blocked(x);i++)x=cam.x+rnd(-1,1)*half;
+    if(!blocked(x))sea.push({k:r<.5?'dol':r<.8?'fish':'wh',x,t:0,y:r<.8?.28:.22})}
+  for(const c of sea){c.t+=dt;if(c.k==='dol')c.x-=dt*1.1;if(c.k==='fish')c.x-=dt*2.2}
+  for(let i=sea.length-1;i>=0;i--){const c=sea[i],d=c.k==='dol'?1.6:c.k==='wh'?2.6:1.3;if(c.t>d+.6)sea.splice(i,1)}}
+function drawSeaFriends(){for(const c of sea){const t=c.t;
+  if(c.k==='dol'){const i=Math.min(3,Math.floor(t/.4));if(t<1.6){const lift=i===2?.6:i===1||i===3?.15:0;pic('dol'+i,c.x,c.y+lift,1.5)}
+    else{const k=(t-1.6)/.6;pic('spl1',c.x-.3,c.y,.7,{a:1-k})}}
+  else if(c.k==='wh'){const i=Math.min(2,Math.floor(t/.9));if(t<2.6)pic('wh'+i,c.x,c.y,2.0,{a:.92});else pic('spl2',c.x+.3,c.y,1.1,{a:1-(t-2.6)/.6})}
+  else{const k=Math.min(1,t/1.3);if(t<1.3)pic('fish',c.x,c.y+Math.sin(k*Math.PI)*1.1,1.1,{r:(.5-k)*.6});else pic('spl0',c.x,c.y,.5,{a:1-(t-1.3)/.6})}}}
+function drawFx(){for(const f of G.fx){const k=f.t/f.life;
+    if(f.k==='spark'){g.globalCompositeOperation='lighter';const r=(.12*(1-k*.5))*PPU,X=sx(f.x),Y=sy(f.y);const R=g.createRadialGradient(X,Y,0,X,Y,r);R.addColorStop(0,`rgba(255,230,140,${.9*(1-k)})`);R.addColorStop(1,'rgba(255,230,140,0)');g.fillStyle=R;g.fillRect(X-r,Y-r,r*2,r*2);g.globalCompositeOperation='source-over'}
+    else{g.fillStyle=f.k==='sand'?`rgba(214,180,120,${1-k})`:`rgba(235,250,255,${1-k})`;g.beginPath();g.arc(sx(f.x),sy(f.y),.05*PPU,0,7);g.fill()}}
+  for(const c of G.coins){if(c.t<c.d)continue;pic('t_coin',c.x,c.y,.28,{oy:.5,r:c.t*6})}}
+
+function draw(){const T=performance.now()/1000;g.clearRect(0,0,W,H);
+  drawSky();
+  drawSea('w_sea_far',.35,.55,1.4,1,0);
+  // a friendly whale far away now and then
+  drawSeaFriends();
+  // little things bobbing on the waves
+  for(let i=0;i<6;i++){const x=Math.floor(cam.x/9)*9+i*9-18+((i*5.3)%3),b=Math.sin(T*1.6+i)*.06;
+    if(trip&&trip.isles.some(it=>Math.abs(it.cx-x)<3))continue;if(Math.abs(ship.x-x)<4.2)continue;
+    pic(i%3===1?'t_starfish':'t_bottle',x,-.12+b,i%3===1?.38:.55,{r:Math.sin(T*1.2+i)*.2})}
+  if(trip&&trip.old)drawIsles(trip.old);drawIsles(trip);
+  drawShip();drawPlank();
+  if(M.state==='rescue'){const r=M.rescue,k=M.t;pic('t_whale',r.x,lerp(-1.2,-.35,smooth(k/.7))-(k>1.2?(k-1.2)*2:0),1.8)}
+  drawMiles();if(Math.abs(M.x-ship.x)<HULL_W*.55&&M.y>-.2)drawShipFront();drawParrot();drawFx();
+  drawSea('w_sea_near',1.05,-.05,1.45,.97,.15);
+  {const y=sy(-1.45);if(y<H){g.fillStyle='#3d8a8f';g.fillRect(0,y-1,W,H-y+1)}}   // deep water below the waves
+}
+
+// ---------- loop ----------
+let last=performance.now();
+function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;pollPad();if(G.phase!=='title')update(dt);draw();requestAnimationFrame(loop)}
+
+// ---------- sound: little sea shanty and island tune, made on the fly like Lina's ----------
+const music=(()=>{let ctx=null,out=null,bus=null,scene=null,next=0,bar=0,muted=false;try{muted=localStorage.getItem('milesMusic')==='off'}catch(e){}
+  const m2f=m=>440*Math.pow(2,(m-69)/12),cache={};
+  const pw=d=>{const k='p'+d;if(cache[k])return cache[k];const N=64,re=new Float32Array(N),im=new Float32Array(N);for(let n=1;n<N;n++){re[n]=2/(n*Math.PI)*Math.sin(n*Math.PI*d)*Math.cos(n*Math.PI*d);im[n]=2/(n*Math.PI)*Math.sin(n*Math.PI*d)*Math.sin(n*Math.PI*d)}return cache[k]=ctx.createPeriodicWave(re,im)};
+  const bell=()=>{if(cache.b)return cache.b;const re=new Float32Array(8),im=new Float32Array(8);im[1]=1;im[2]=.3;im[3]=.12;im[4]=.2;return cache.b=ctx.createPeriodicWave(re,im)};
+  const tri=()=>{if(cache.t)return cache.t;const N=32,re=new Float32Array(N),im=new Float32Array(N);for(let k=1;k<N;k+=2)im[k]=(8/(Math.PI*Math.PI))*((k-1)/2%2?-1:1)/(k*k);return cache.t=ctx.createPeriodicWave(re,im)};
+  const nb=()=>{if(cache.n)return cache.n;const b=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;return cache.n=b};
+  function note(m,t,d,v,wave,o={}){if(!ctx)return;const os=ctx.createOscillator(),gg=ctx.createGain();os.setPeriodicWave(wave);os.frequency.setValueAtTime(m2f(m),t);if(o.slide)os.frequency.exponentialRampToValueAtTime(m2f(m+o.slide),t+d);
+    if(o.bell){gg.gain.setValueAtTime(0,t);gg.gain.linearRampToValueAtTime(v,t+.005);gg.gain.exponentialRampToValueAtTime(v*.02,t+d)}else{gg.gain.setValueAtTime(0,t);gg.gain.linearRampToValueAtTime(v,t+.01);gg.gain.setValueAtTime(v*.75,t+d*.7);gg.gain.linearRampToValueAtTime(0,t+d)}
+    os.connect(gg);gg.connect(o.dry?out:bus);os.start(t);os.stop(t+d+.05)}
+  function hit(t,d,v,rate,lp,dry){if(!ctx)return;const s=ctx.createBufferSource(),gg=ctx.createGain(),f=ctx.createBiquadFilter();s.buffer=nb();s.playbackRate.value=rate;f.type='lowpass';f.frequency.value=lp;gg.gain.setValueAtTime(v,t);gg.gain.exponentialRampToValueAtTime(.001,t+d);s.connect(f);f.connect(gg);gg.connect(dry?out:bus);s.start(t,Math.random()*.5);s.stop(t+d+.02)}
+  // the sea shanty, in 6/8: [eighth, length, note]
+  const C=[60,64,67],G7=[55,59,62],F=[53,57,60],Am=[57,60,64];
+  const SEA=[[[0,2,67],[2,1,72],[3,2,72],[5,1,74]],[[0,3,76],[3,3,72]],[[0,2,74],[2,1,71],[3,2,67],[5,1,71]],[[0,3,74],[3,3,67]],
+             [[0,2,67],[2,1,72],[3,2,72],[5,1,74]],[[0,2,76],[2,1,77],[3,3,79]],[[0,2,77],[2,1,76],[3,2,74],[5,1,71]],[[0,6,72]]];
+  const SEAC=[C,C,G7,G7,C,C,G7,C];
+  const ISL=[[[0,1,79],[1,1,76],[2,2,79],[4,1,81],[5,1,79],[6,2,76]],[[0,2,74],[2,1,76],[3,1,77],[4,4,74]],[[0,1,77],[1,1,74],[2,2,77],[4,1,79],[5,1,77],[6,2,74]],[[0,2,72],[2,2,76],[4,4,79]]];
+  const ISLC=[C,G7,G7,C];
+  function seaBar(i,t){const e=.19,B=SEA[i%8],ch=SEAC[i%8];for(const [s,d,m] of B)note(m,t+s*e,d*e*.95,.2,pw(.25));
+    note(ch[0]-12,t,3*e*.9,.3,tri());note(ch[0]-12+7,t+3*e,3*e*.9,.26,tri());for(let k=0;k<6;k++)if(k%3)note(ch[(k%3)]+12,t+k*e,e*.8,.05,pw(.125));
+    hit(t,.1,.12,.5,1600);hit(t+3*e,.1,.1,.5,1600);return 6*e}
+  function islandBar(i,t){const e=.15,B=ISL[i%4],ch=ISLC[i%4];for(const [s,d,m] of B)note(m,t+s*e,d*e*1.3,.22,bell(),{bell:1});
+    for(const k of [0,3,6])note(ch[0]-12,t+k*e,e*1.6,.3,tri());for(let k=0;k<8;k++){if(k%2)note(ch[k%3]+12,t+k*e,e*.7,.06,pw(.25));hit(t+k*e,.04,k===4?.12:.05,k===4?.6:1,k===4?2400:8000)}return 8*e}
+  const SC={sea:seaBar,island:islandBar};
+  const SHOT={jump:t=>note(72,t,.12,.12,pw(.25),{slide:7,dry:1}),
+    anchor:t=>{hit(t,.25,.4,.35,600,1);note(43,t,.3,.3,tri(),{slide:-5,dry:1});hit(t+.35,.5,.25,.8,3000,1)},
+    dig:t=>{for(let i=0;i<6;i++)hit(t+i*.27,.12,.22,.6,1800,1)},
+    chestUp:t=>{[72,76,79,84].forEach((m,i)=>note(m,t+i*.08,.3,.16,bell(),{bell:1,dry:1}))},
+    chest:t=>{note(60,t,.1,.2,pw(.5),{dry:1});[[72,0],[76,.12],[79,.24],[84,.36],[88,.5]].forEach(([m,d])=>note(m,t+.45+d,.35,.16,pw(.25),{dry:1}));for(let i=0;i<8;i++)note(96+(i%3)*3,t+.6+i*.07,.06,.06,pw(.125),{dry:1})},
+    coin:t=>{note(88,t,.05,.08,pw(.5),{dry:1});note(95,t+.05,.15,.08,pw(.5),{dry:1})},
+    splash:t=>{hit(t,.5,.35,.7,2200,1);hit(t+.1,.4,.2,1,4000,1)},
+    boing:t=>note(55,t,.5,.25,tri(),{slide:19,dry:1}),
+    // a little "WHAT the?!" in a cartoon voice: no words, just the shape of it
+    whatThe:t=>{const voice=(t0,d,f0,f1,f2,v,F1,F2)=>{const o=ctx.createOscillator();o.type='sawtooth';o.frequency.setValueAtTime(f0,t0);o.frequency.linearRampToValueAtTime(f1,t0+d*.45);o.frequency.exponentialRampToValueAtTime(f2,t0+d);
+        const vib=ctx.createOscillator(),vg=ctx.createGain();vib.frequency.value=7;vg.gain.value=f1*.02;vib.connect(vg);vg.connect(o.frequency);
+        const gg=ctx.createGain();gg.gain.setValueAtTime(0,t0);gg.gain.linearRampToValueAtTime(v,t0+.02);gg.gain.setValueAtTime(v,t0+d*.7);gg.gain.linearRampToValueAtTime(0,t0+d);
+        for(const [F,q,k] of [[F1,6,1],[F2,8,.55],[2600,5,.18]]){const b=ctx.createBiquadFilter();b.type='bandpass';b.frequency.value=F;b.Q.value=q;const bg=ctx.createGain();bg.gain.value=k*3;o.connect(b);b.connect(bg);bg.connect(gg)}
+        gg.connect(out);o.start(t0);vib.start(t0);o.stop(t0+d+.05);vib.stop(t0+d+.05)};
+      voice(t,.2,300,340,250,.5,760,1250);          // "WHAT" - punchy, dropping
+      voice(t+.27,.36,280,330,560,.42,620,1150)}};   // "the?!" - swooping up in surprise
+  function start(){if(ctx||muted)return;try{ctx=new (window.AudioContext||window.webkitAudioContext)()}catch(e){return}out=ctx.createGain();out.gain.value=.22;out.connect(ctx.destination);if(scene){const s=scene;scene=null;set(s)}}
+  function set(n){if(n===scene)return;scene=n;if(!ctx)return;if(bus){const o=bus;o.gain.setTargetAtTime(0,ctx.currentTime,.15);setTimeout(()=>{try{o.disconnect()}catch(e){}},900)}bus=ctx.createGain();bus.connect(out);next=ctx.currentTime+.1;bar=0}
+  function update(){if(!ctx||muted||!SC[scene])return;if(ctx.state==='suspended')ctx.resume();while(next<ctx.currentTime+.5)next+=SC[scene](bar++,next)}
+  function shot(n){if(ctx&&!muted&&SHOT[n])SHOT[n](ctx.currentTime+.02)}
+  function setMuted(m){muted=m;try{localStorage.setItem('milesMusic',m?'off':'on')}catch(e){}if(m&&ctx){ctx.close();ctx=null;bus=null;for(const k in cache)delete cache[k]}if(!m)start()}
+  return {start,set,update,shot,setMuted,get muted(){return muted}}})();
+const sfx=n=>music.shot(n);
+const mb=document.getElementById('mute');const ml=()=>{mb.textContent=music.muted?'✕':'♪';mb.setAttribute('aria-label',music.muted?'Music off':'Music on')};ml();
+mb.addEventListener('click',()=>{music.setMuted(!music.muted);ml()});
+document.getElementById('again').addEventListener('click',()=>{if(G.phase!=='title'){resetGame()}});
+
+// ---------- start ----------
+function begin(){if(G.phase!=='title'||!IMG.s_hull)return;document.getElementById('title').style.display='none';music.start();resetGame()}
+document.getElementById('start').addEventListener('click',begin);
+loadAll().then(()=>{const b=document.getElementById('start');b.disabled=false;b.textContent='Set sail!';b.focus()});
+requestAnimationFrame(loop);
+window.__G={G,M,ship,get trip(){return trip},cam,keys,platforms};
+</script></body></html>

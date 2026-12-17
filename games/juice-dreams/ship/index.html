@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Rocket Walk-Around Test</title>
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:#e9c3b6;font-family:"Baloo 2","Trebuchet MS",system-ui,sans-serif;touch-action:none;-webkit-user-select:none;user-select:none}
+  canvas{display:block}
+  #hint{position:fixed;top:10px;left:50%;transform:translateX(-50%);background:#fff8efe6;color:#7a4a35;padding:6px 14px;border-radius:999px;font-size:14px;box-shadow:0 2px 0 #c98e76;white-space:nowrap}
+  #pads{position:fixed;left:0;right:0;bottom:14px;display:flex;justify-content:space-between;padding:0 14px;pointer-events:none}
+  .grp{display:flex;gap:12px;pointer-events:auto}
+  .b{width:64px;height:64px;border-radius:50%;border:3px solid #fff;background:#d98872cc;color:#fff;font-size:26px;font-weight:700;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 0 #b36752;touch-action:none}
+  .b.on{transform:translateY(2px);box-shadow:0 1px 0 #b36752}
+  #act{width:auto;padding:0 18px;border-radius:32px;font-size:18px;background:#e8a33dcc;box-shadow:0 3px 0 #b07a22}
+  #act[hidden]{display:none}
+  #snd{position:fixed;top:8px;right:10px;width:40px;height:40px;border-radius:50%;border:2px solid #fff;background:#d98872cc;color:#fff;font-size:20px;box-shadow:0 2px 0 #b36752;z-index:6}
+  #snd.off{opacity:.55;text-decoration:line-through}
+  #act.on{box-shadow:0 1px 0 #b07a22}
+</style>
+</head>
+<body>
+<div id="hint">Walk all the way around the ship ← →</div>
+<div id="pads">
+  <div class="grp"><div class="b" id="L">◀</div><div class="b" id="R">▶</div></div>
+  <div class="grp"><div class="b" id="act" hidden>Dress up</div><div class="b" id="J">⤒</div></div>
+</div>
+<button id="snd" aria-label="Sound on">♪</button>
+<script src="music.js"></script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
+<script type="module">
+import * as THREE from 'three';
+
+// ---------- set-up ----------
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.outputColorSpace = THREE.SRGBColorSpace;
+document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene(); const PINK = new THREE.Color('#ecc6b9');
+scene.background = PINK; scene.fog = new THREE.Fog(PINK, 9, 22);
+const camera = new THREE.PerspectiveCamera(48, 1, .1, 60);
+const resize = () => { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight;
+  camera.fov = camera.aspect < 1 ? 62 : 48; camera.updateProjectionMatrix() };
+addEventListener('resize', resize); resize();
+const EMBED = new URLSearchParams(location.search).has('embed');   // running inside Juice Dreams
+const loader = new THREE.TextureLoader();
+const tex = (src, f) => { const t = loader.load(src, f); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t };
+const ASPECT = {}; const imgTex = {};
+const getTex = n => imgTex[n] || (imgTex[n] = tex('a/' + n + (n.startsWith('lin') || n.startsWith('luna_') ? '.png' : '.webp')));
+
+// ---------- the ship: your painting wrapped all the way round ----------
+const R = 9, H = 2 * Math.PI * R / 6;            // the looped wall is 6x as wide as it is tall
+const FLOOR_CUT = .24;                            // bottom fifth of the painting sits below the floor
+{ const t = tex('a/wall.webp'); t.wrapS = THREE.RepeatWrapping; t.repeat.x = -1;
+  const g = new THREE.CylinderGeometry(R, R, H, 128, 1, true);
+  // fibres you see inside a cut strawberry: pale streaks that fan up the walls
+  const vc = document.createElement('canvas'); vc.width = 1024; vc.height = 512; { const x = vc.getContext('2d'); x.fillStyle = '#000'; x.fillRect(0, 0, 1024, 512);
+    for (let i = 0; i < 46; i++) { const x0 = Math.random() * 1024, w = 6 + Math.random() * 16, bend = (Math.random() - .5) * 420;
+      x.strokeStyle = `rgba(255,255,255,${.18 + Math.random() * .35})`; x.lineWidth = w; x.lineCap = 'round'; x.filter = 'blur(7px)';
+      x.beginPath(); x.moveTo(x0, 520); x.bezierCurveTo(x0 + bend * .3, 380, x0 + bend, 200, x0 + bend * 1.2, Math.random() * 120); x.stroke() }
+    x.filter = 'blur(18px)'; for (let i = 0; i < 30; i++) { x.fillStyle = `rgba(255,255,255,${Math.random() * .25})`; x.beginPath(); x.ellipse(Math.random() * 1024, Math.random() * 512, 30 + Math.random() * 80, 60 + Math.random() * 120, 0, 0, 7); x.fill() } }
+  const veins = new THREE.CanvasTexture(vc); veins.wrapS = THREE.RepeatWrapping;
+  const wm = new THREE.MeshBasicMaterial({ map: t, side: THREE.BackSide, fog: false });
+  wm.onBeforeCompile = sh => { sh.uniforms.veins = { value: veins };
+    sh.fragmentShader = sh.fragmentShader.replace('#include <map_pars_fragment>', '#include <map_pars_fragment>\nuniform sampler2D veins;')
+      .replace('#include <map_fragment>', `#include <map_fragment>
+      { vec3 c = diffuseColor.rgb; float mx = max(c.r, max(c.g, c.b)), mn = min(c.r, min(c.g, c.b)), d = mx - mn;
+        float h = 0.0; if (d > 0.001) { if (mx == c.r) h = mod((c.g - c.b) / d, 6.0); else if (mx == c.g) h = (c.b - c.r) / d + 2.0; else h = (c.r - c.g) / d + 4.0; } h *= 60.0;
+        float pinkness = (1.0 - smoothstep(14.0, 22.0, h) * (1.0 - smoothstep(330.0, 345.0, h))) * smoothstep(0.06, 0.16, d / max(mx, 0.001));
+        float l = dot(c, vec3(.3, .55, .15));
+        float v = texture2D(veins, vec2(vMapUv.x * 3.0, vMapUv.y * 1.05)).r;
+        float edge = smoothstep(.55, .05, vMapUv.y) * .55 + smoothstep(.78, 1.0, vMapUv.y) * .7;   // deeper red toward the floor and the top
+        vec3 flesh = mix(vec3(.72, .13, .2), vec3(.93, .45, .46), smoothstep(.5, .95, l));
+        flesh = mix(flesh, vec3(.66, .1, .17), edge * .7);
+        flesh = mix(flesh, vec3(.99, .84, .82), v * .5 * (1.0 - edge * .6));
+        diffuseColor.rgb = mix(c, flesh, pinkness * .8); }`) };
+  const m = new THREE.Mesh(g, wm);
+  m.position.y = H / 2 - H * FLOOR_CUT; scene.add(m) }
+{ const t = tex('a/banana_big.webp'); t.anisotropy = 8;
+  const base = new THREE.CircleGeometry(R + .01, 96).rotateX(-Math.PI / 2); scene.add(new THREE.Mesh(base, new THREE.MeshBasicMaterial({ color: '#e7cf98' })));
+  const g = new THREE.CircleGeometry(R - .62, 128); g.rotateX(-Math.PI / 2);
+  const fm = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: t, color: '#fbf0e4', alphaTest: .4 })); fm.position.y = .004; scene.add(fm) }
+// soft shading where floor meets wall, so the painted wall and 3D floor blend
+{ const c = document.createElement('canvas'); c.width = 4; c.height = 64; const x = c.getContext('2d');
+  const gr = x.createLinearGradient(0, 0, 0, 64); gr.addColorStop(0, 'rgba(236,198,185,0)'); gr.addColorStop(1, 'rgba(214,160,146,.55)'); x.fillStyle = gr; x.fillRect(0, 0, 4, 64);
+  const g = new THREE.CylinderGeometry(R - .02, R - .02, .01, 8, 1, true);
+  const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, side: THREE.BackSide, depthWrite: false }));
+  m.position.y = .45; scene.add(m) }
+
+{ const pts = []; for (let i = 0; i <= 12; i++) { const t = i / 12 * Math.PI / 2; pts.push(new THREE.Vector2(R - .75 + Math.sin(t) * .75, (1 - Math.cos(t)) * .75)) }
+  const g = new THREE.LatheGeometry(pts, 128); const col = []; for (let i = 0; i < g.attributes.position.count; i++) { const y = g.attributes.position.getY(i) / .75;
+    const c = new THREE.Color('#e7cf98').lerp(new THREE.Color('#b8343f'), Math.pow(y, 1.2)); col.push(c.r, c.g, c.b) }
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); scene.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide })));
+  const trim = new THREE.Mesh(new THREE.TorusGeometry(R - .75, .035, 6, 160), new THREE.MeshLambertMaterial({ color: '#d8b27a' })); trim.rotation.x = Math.PI / 2; trim.position.y = .02; scene.add(trim) }
+// ---------- helpers ----------
+const dir = a => new THREE.Vector3(Math.cos(a), 0, Math.sin(a));
+const at = (a, rho, y = 0) => dir(a).multiplyScalar(rho).setY(y);
+const shadowTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d');
+  const g = x.createRadialGradient(32, 32, 2, 32, 32, 30); g.addColorStop(0, 'rgba(120,60,50,.45)'); g.addColorStop(1, 'rgba(120,60,50,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c) })();
+const blob = (pos, w) => { const g = new THREE.PlaneGeometry(w, w * .45); g.rotateX(-Math.PI / 2);
+  const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false })); m.position.copy(pos).setY(.012); scene.add(m); return m };
+const facing = (o) => { o.lookAt(0, o.position.y, 0) };     // every paper card turns to face the middle of the room, where the camera lives
+const ASP = {"sweater":0.847,"sweater_worn":1.032,"raincoat":0.837,"raincoat_worn":1.017,"cape":0.773,"cape_worn":0.943,"pajamas":0.582,"pajamas_worn":0.716,"dress":0.702,"dress_worn":0.863,"overalls":0.523,"overalls_worn":0.641,"sunhat":1.735,"beanie":0.89,"pilot":0.756,"crown":2.202,"trunk":1.112,"boots":0.97,"sneakers":1.414,"bow":1.628,"gauge0":0.998,"gauge1":0.994,"levers":1.002,"beans":2.229,"juicemeter":0.58,"gauge2":0.996,"gauge3":0.994,"starmap":1.291,"bed":1.276,"bowl":1.173,"foodbag":0.711,"bone0":1.431,"bone1":1.316,"leash":0.44,"ball":1.003,"carrot":0.832,"pawmat":1.877,"sign":1.622,"door":0.976,"tankL":0.434,"piston":0.808,"tankR":0.428,"periscope":0.817,"propwin":0.984,"arm":1.574,"dial":0.993,"console":1.786,"seatBig":0.631,"seatSmall":0.533,"seatDog":0.847,"tankEmpty":0.46,"prop":0.987,"porthole":0.987,"pegboard":1.124};
+function card(n, w, a, rho, y = 0, { shadow = y < .05, floor = false, tilt = 0, map } = {}) {
+  const h = w / ASP[n], g = new THREE.PlaneGeometry(w, h); if (!floor) g.translate(0, h / 2, 0);
+  const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: map || getTex(n), alphaTest: .4, side: THREE.DoubleSide }));
+  m.position.copy(at(a, rho, y)); if (floor) { m.rotation.x = -Math.PI / 2; m.rotation.z = -a - Math.PI / 2; m.position.y = .015 } else { facing(m); m.rotateZ(tilt) }
+  scene.add(m); if (shadow && !floor) blob(m.position, w * 1.05); return m }
+// soft painted-looking 3D: warm lambert, no ink outlines
+const paint = c => new THREE.MeshLambertMaterial({ color: c });
+scene.add(new THREE.HemisphereLight('#fff4ea', '#e0a796', 1.6)); { const d = new THREE.DirectionalLight('#fff3e0', .9); d.position.set(2, 6, 3); scene.add(d) }
+const brass = paint('#d8b27a');
+
+// ---------- stations around the ring ----------
+const PATH = 6.1;   // Lina walks this circle
+const ST = [
+  { k: 'fly', a: 0, label: 'Fly' },
+  { k: 'dress', a: Math.PI / 2, label: 'Dress up' },
+  { k: 'light', a: Math.PI, label: 'Light board' },
+  { k: 'feed', a: Math.PI * 1.5, label: 'Feed Luna' },
+  { k: 'peri', a: Math.PI * 1.25, label: 'Look out' },
+  { k: 'door', a: Math.PI * 1.75, label: 'Door' },
+  { k: 'tanks', a: Math.PI * .25, label: 'Refill juice' },
+];
+// cockpit: a low cream console with the brass gauges, jelly-bean buttons and levers
+const cockpit = new THREE.Group(); scene.add(cockpit);
+{ const a0 = ST[0].a; const CW = 2.7, CH = CW / ASP.console;
+  card('console', CW, a0, 7.65); card('starmap', 1.15, a0, 8.72, 2.0, { shadow: false });
+  card('seatBig', .78, a0 - .2, 6.95); card('seatSmall', .58, a0 + .12, 7.0); card('seatDog', .8, a0 + .24, 7.05);
+  cockpit.userData.wheelY = CH * .56 }
+// wheel: a simple brass ring with spokes, turns when flying
+const wheel = new THREE.Group(); wheel.position.copy(at(ST[0].a, 7.58, cockpit.userData.wheelY)); facing(wheel); scene.add(wheel);
+{ wheel.scale.setScalar(.62); wheel.add(new THREE.Mesh(new THREE.TorusGeometry(.34, .04, 8, 32), brass));
+  for (let i = 0; i < 8; i++) { const s = new THREE.Mesh(new THREE.CylinderGeometry(.018, .018, .86, 6), brass); s.rotation.z = i * Math.PI / 8; wheel.add(s) }
+  wheel.add(new THREE.Mesh(new THREE.CylinderGeometry(.08, .08, .06, 16).rotateX(Math.PI / 2), paint('#f2b24a'))) }
+
+// dress-up corner: brass rail of outfits, hats, trunk, boots
+const sway = [];
+const OUT = ['sweater', 'raincoat', 'cape', 'pajamas', 'dress', 'overalls'], HATS = ['sunhat', 'beanie', 'pilot', 'crown'];
+{ const a0 = ST[1].a;
+  for (const s of [-1, 1]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(.035, .035, 1.9, 8), brass); p.position.copy(at(a0 + s * .16, 7.7, .95)); scene.add(p) }
+  const rail = new THREE.Mesh(new THREE.TorusGeometry(7.7, .03, 6, 32, .32), brass); rail.rotation.x = Math.PI / 2; rail.rotation.z = a0 - .16; rail.position.y = 1.85; scene.add(rail);
+  OUT.forEach((n, i) => { const c = card(n, .5, a0 - .135 + i * .054, 7.65, 1.86 - .5 / ASP[n], { shadow: false }); c.userData.sway = i; sway.push(c) });
+  HATS.forEach((n, i) => card(n, .36, a0 + .25 + (i % 2) * .05, 7.5, 1.55 - i * .3, { shadow: false }));
+  { const p = new THREE.Mesh(new THREE.CylinderGeometry(.03, .03, 1.8, 8), brass); p.position.copy(at(a0 + .275, 7.55, .9)); scene.add(p) }
+  card('trunk', .8, a0 - .26, 7.1); card('boots', .38, a0 + .12, 6.95); card('sneakers', .42, a0 - .06, 7.0); card('bow', .28, a0 - .27, 7.05, .62, { shadow: false }) }
+
+// light board: a peg board on two brass legs
+const BW = 14, BH = 12; const pegs = new Uint8Array(BW * BH); const COLS = ['#ff5a6e', '#ff9a3c', '#ffd93d', '#6fd36a', '#4fb3ff', '#a66bff', '#ff7ad9', '#ffffff'];
+const boardC = document.createElement('canvas'); boardC.width = 512; boardC.height = 440; const boardT = new THREE.CanvasTexture(boardC); boardT.colorSpace = THREE.SRGBColorSpace;
+// one drawing routine for both the board in the ship and the big editor
+function paintPegs(x, w, h, holes = true) { const cw = w / BW, ch = h / BH, r = Math.min(cw, ch) * .36;
+  x.clearRect(0, 0, w, h); x.fillStyle = '#2f2638'; x.beginPath(); x.roundRect(0, 0, w, h, r * 1.2); x.fill();
+  for (let j = 0; j < BH; j++) for (let i = 0; i < BW; i++) { const v = pegs[j * BW + i], cx = (i + .5) * cw, cy = (j + .5) * ch;
+    if (!v) { if (holes) { x.fillStyle = '#4a3f55'; x.beginPath(); x.arc(cx, cy, r * .45, 0, 7); x.fill() } continue }
+    const c = COLS[v - 1]; x.shadowColor = c; x.shadowBlur = r * 1.6; x.fillStyle = c; x.beginPath(); x.arc(cx, cy, r, 0, 7); x.fill();
+    x.shadowBlur = 0; x.fillStyle = 'rgba(255,255,255,.6)'; x.beginPath(); x.arc(cx - r * .3, cy - r * .35, r * .32, 0, 7); x.fill() } }
+function drawBoard() { paintPegs(boardC.getContext('2d'), 512, 440); boardT.needsUpdate = true }
+// keep her picture between visits (if the browser allows it)
+const SAVE = 'rocket-lightboard-v1';
+try { const v = JSON.parse(localStorage.getItem(SAVE) || 'null'); if (v && v.length === pegs.length) pegs.set(v); else throw 0 } catch (e) {
+  ['..............', '..............', '...11....11...', '..1111..1111..', '..1111111111..', '..1111111111..', '...11111111...', '....111111....', '.....1111.....', '......11......', '..............', '..............']
+    .forEach((row, j) => [...row].forEach((ch, i) => { if (ch === '1') pegs[j * BW + i] = 1 })) }
+const savePegs = () => { try { localStorage.setItem(SAVE, JSON.stringify([...pegs])) } catch (e) { } };
+{ const a0 = ST[2].a; const BWD = 2.0, BHT = BWD / ASP.pegboard; card('pegboard', BWD, a0, 7.75, 1.15, { shadow: false });
+  ASP.board = 512 / 440; card('board', BWD * .8, a0, 7.73, 1.15 + BHT * .1, { shadow: false, map: boardT }).material.alphaTest = .05;
+  for (const s of [-1, 1]) { const l = new THREE.Mesh(new THREE.CylinderGeometry(.04, .05, 1.25, 8), brass); l.position.copy(at(a0 + s * .12, 7.76, .62)); scene.add(l) }
+  blob(at(a0, 7.6), 2.4); drawBoard() }
+
+// Luna's corner
+let luna, kib = [];
+{ const a0 = ST[3].a;
+  card('bed', 1.6, a0 + .12, 7.5); card('sign', .8, a0 + .12, 8.7, 1.5, { shadow: false }); card('leash', .32, a0 - .2, 8.7, 1.1, { shadow: false });
+  card('foodbag', .5, a0 - .17, 7.2); card('bowl', .5, a0 - .06, 6.85); card('pawmat', 1.1, a0 - .06, 6.85, 0, { floor: true });
+  card('bone0', .36, a0 + .3, 6.5); card('ball', .26, a0 + .24, 7.0); card('carrot', .28, a0 - .3, 6.7); card('bone1', .3, a0 + .5, 7.4);
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: getTex('luna_idle0'), alphaTest: .3 })); sp.center.set(.5, 0); sp.scale.set(.78 * 330 / 400, .78, 1);
+  sp.position.copy(at(a0 + .08, 6.75)); scene.add(sp); luna = { sp, base: sp.position.clone(), hop: 0, a: a0 }; blob(sp.position, .7) }
+
+// the front door, seen from inside: same arch, brass frame, cream riveted panel and three blueberry windows as outside
+function buildDoor(a0) {
+  const K = 1.35, DW = 1.4 * K, DH = 2.7 * K, cw = 520, chh = Math.round(cw * 2.7 / 1.4), c = document.createElement('canvas'); c.width = cw; c.height = chh; const x = c.getContext('2d');
+  const S = cw / 1.4, arch = (hw, yb, ys, yt) => { x.beginPath(); x.moveTo(cw / 2 - hw * S, chh - yb * S); x.lineTo(cw / 2 - hw * S, chh - ys * S);
+    x.ellipse(cw / 2, chh - ys * S, hw * S, (yt - ys) * S, 0, Math.PI, 0); x.lineTo(cw / 2 + hw * S, chh - yb * S); x.closePath() };
+  // frame
+  arch(.7, 0, 1.37, 2.69); x.fillStyle = '#dcb97e'; x.fill(); x.lineWidth = 6; x.strokeStyle = '#9c7444'; x.stroke();
+  // panel
+  arch(.56, .02, 1.37, 2.52); x.save(); x.clip(); x.fillStyle = '#efe1c3'; x.fillRect(0, 0, cw, chh);
+  for (let i = 0; i < 40; i++) { x.fillStyle = `rgba(${200 + Math.random() * 40},${170 + Math.random() * 40},${130 + Math.random() * 30},.12)`; x.beginPath(); x.ellipse(Math.random() * cw, Math.random() * chh, 20 + Math.random() * 60, 20 + Math.random() * 60, 0, 0, 7); x.fill() }
+  x.strokeStyle = 'rgba(150,115,75,.35)'; x.lineWidth = 3; for (const y of [.9, 1.75]) { x.beginPath(); x.moveTo(0, chh - y * S); x.lineTo(cw, chh - y * S); x.stroke() }
+  x.beginPath(); x.moveTo(cw / 2, chh - .02 * S); x.lineTo(cw / 2, chh - .9 * S); x.stroke(); x.restore();
+  arch(.56, .02, 1.37, 2.52); x.lineWidth = 5; x.strokeStyle = '#9c7444'; x.stroke();
+  // rivets round the frame
+  for (let i = 0; i <= 30; i++) { const t = i / 30; let px, py; if (t < .25) { px = -.63; py = .08 + t / .25 * 1.29 } else if (t > .75) { px = .63; py = .08 + (1 - t) / .25 * 1.29 } else { const an = Math.PI * (1 - (t - .25) / .5); px = Math.cos(an) * .63; py = 1.37 + Math.sin(an) * (2.7 - 1.37 - .07) }
+    x.fillStyle = '#b8894f'; x.beginPath(); x.arc(cw / 2 + px * S, chh - py * S, 7, 0, 7); x.fill(); x.fillStyle = '#f2dca8'; x.beginPath(); x.arc(cw / 2 + px * S - 2, chh - py * S - 2, 2.5, 0, 7); x.fill() }
+  // hinges on the right (the outside hinges on the left), handle on the left
+  for (const y of [.45, 1.9]) { x.fillStyle = '#c9a15f'; x.fillRect(cw / 2 + .5 * S, chh - y * S - 18, .26 * S, 36); x.strokeStyle = '#8a6438'; x.lineWidth = 3; x.strokeRect(cw / 2 + .5 * S, chh - y * S - 18, .26 * S, 36) }
+  x.fillStyle = '#c9a15f'; x.beginPath(); x.roundRect(cw / 2 - .44 * S, chh - 1.25 * S, 20, .32 * S, 10); x.fill(); x.strokeStyle = '#8a6438'; x.stroke();
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  // three blueberry windows, looking out at the sky
+  const WINS = [[0, 1.98], [-.29, 1.45], [.29, 1.45]], WR2 = .135;
+  const sky = new Image(); sky.onload = () => { for (const [wx, wy] of WINS) { const cx = cw / 2 + wx * S, cy = chh - wy * S, r = WR2 * S;
+      x.save(); x.beginPath(); x.arc(cx, cy, r, 0, 7); x.clip(); x.drawImage(sky, (wx + .5) * 600, 120, 500, 500, cx - r, cy - r, r * 2, r * 2);
+      const gl = x.createLinearGradient(cx - r, cy - r, cx + r, cy + r); gl.addColorStop(0, 'rgba(255,255,255,.35)'); gl.addColorStop(.5, 'rgba(255,255,255,0)'); x.fillStyle = gl; x.fillRect(cx - r, cy - r, r * 2, r * 2); x.restore();
+      x.lineWidth = .06 * S; x.strokeStyle = '#3b4a91'; x.beginPath(); x.arc(cx, cy, r + .03 * S, 0, 7); x.stroke();
+      x.lineWidth = .02 * S; x.strokeStyle = 'rgba(160,175,230,.7)'; x.beginPath(); x.arc(cx, cy, r + .04 * S, 3.6, 4.6); x.stroke();
+      // a little blueberry star-crown tucked at the top-left of each ring, like the sticker
+      { const sx = cx + Math.cos(-2.3) * (r + .03 * S), sy = cy + Math.sin(-2.3) * (r + .03 * S); x.fillStyle = '#232a5e'; x.beginPath();
+        for (let k = 0; k < 10; k++) { const an = -Math.PI / 2 + k * Math.PI / 5, rr = k % 2 ? .018 * S : .042 * S; x.lineTo(sx + Math.cos(an) * rr, sy + Math.sin(an) * rr) } x.fill() } }
+    t.needsUpdate = true }; sky.src = 'a/sky.webp';
+  // curved to sit flush on the inside of the wall, standing on the floor
+  const tl = DW / (R - .04), th0 = Math.PI / 2 - a0 - tl / 2;
+  const g = new THREE.CylinderGeometry(R - .04, R - .04, DH, 24, 1, true, th0, tl);
+  t.wrapS = THREE.RepeatWrapping; t.repeat.x = -1;
+  const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: t, side: THREE.BackSide, alphaTest: .3, transparent: false })); m.position.y = DH / 2; scene.add(m);
+  // a brass step sill in front
+  for (let i = 0; i < 3; i++) { const st = new THREE.Mesh(new THREE.BoxGeometry(1.5, .2 + i * .2, .28), paint('#e9cf96')); st.position.copy(at(a0, R - 1.2 + i * .26, (.2 + i * .2) / 2)); facing(st); scene.add(st);
+    const lip = new THREE.Mesh(new THREE.BoxGeometry(1.54, .035, .3), brass); lip.position.copy(at(a0, R - 1.2 + i * .26, .2 + i * .2)); facing(lip); scene.add(lip) } }
+// wall pieces from the transformation designs
+const TA = Math.PI * .25; const tankCards = [card('tankEmpty', .95, TA - .075, 8.72, .1, { shadow: false }), card('tankEmpty', .95, TA + .075, 8.72, .1, { shadow: false })];
+tankCards[1].scale.x = -1;   // mirror so the pipes point outwards
+card('piston', 1.0, Math.PI * .75 - .12, 8.78, 1.9, { shadow: false }); card('arm', 1.5, Math.PI * .75 + .1, 8.78, .9, { shadow: false });
+card('piston', 1.0, Math.PI * 1.75 + .3, 8.78, 2.0, { shadow: false }); card('porthole', 1.25, Math.PI * 1.75 - .3, 8.8, 1.55, { shadow: false });
+const prop = card('prop', .95, Math.PI * 1.75 - .3, 8.74, 1.55, { shadow: false }); { const h = .95 / ASP.prop; prop.geometry.translate(0, -h / 2, 0); prop.position.y += 1.25 / ASP.porthole / 2 }
+buildDoor(Math.PI * 1.75); card('periscope', 1.1, Math.PI * 1.25, 7.25);
+// foreground: brass ribs and a hanging juice straw close to the camera (they slide by fastest — that's the parallax)
+const FG = 3.6;
+const fgBrass = paint('#e6c895');
+const FGP = [];
+for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + Math.PI / 8;
+  const p = new THREE.Mesh(new THREE.CylinderGeometry(.06, .06, 9, 10), fgBrass); FGP.push(p); p.position.copy(at(a, FG, 4.5)); scene.add(p);
+  for (const y of [.6, 3.2]) { const c = new THREE.Mesh(new THREE.CylinderGeometry(.1, .1, .1, 12), paint('#d9b27c')); c.position.copy(at(a, FG, y)); scene.add(c) } }
+// juice tubes: real 3D, weaving from the wall, behind Lina, up past the camera and back into the wall
+const flowC = document.createElement('canvas'); flowC.width = 256; flowC.height = 64; { const x = flowC.getContext('2d');
+  const g = x.createLinearGradient(0, 0, 0, 64); g.addColorStop(0, '#ffc46a'); g.addColorStop(.5, '#f59a3c'); g.addColorStop(1, '#e98432'); x.fillStyle = g; x.fillRect(0, 0, 256, 64);
+  for (let i = 0; i < 26; i++) { x.fillStyle = 'rgba(255,240,200,.75)'; x.beginPath(); x.arc(Math.random() * 256, 8 + Math.random() * 48, 2 + Math.random() * 5, 0, 7); x.fill() } }
+const flowT = new THREE.CanvasTexture(flowC); flowT.colorSpace = THREE.SRGBColorSpace; flowT.wrapS = flowT.wrapT = THREE.RepeatWrapping;
+const glassM = new THREE.MeshLambertMaterial({ color: '#ffffff', transparent: true, opacity: .32, depthWrite: false });
+const clampM = new THREE.MeshLambertMaterial({ color: '#d8b27a' });
+const TUBES = [
+  [[TA + .075, 8.6, .2], [1.0, 7.7, .25], [1.1, 7.6, 1.9], [1.28, 5.2, 2.5], [1.5, 4.3, 2.75], [1.8, 6.5, 3.25], [2.1, 8.75, 3.1]],
+  [[TA - .075, 8.6, .2], [.58, 7.7, .25], [.48, 7.6, 1.9], [.3, 4.9, 2.7], [.05, 4.3, 2.95], [-.25, 6.8, 3.35], [-.5, 8.75, 3.4]],
+  [[2.6, 8.75, 3.6], [2.9, 5.1, 2.9], [3.3, 4.4, 2.7], [3.65, 7.4, 2.0], [3.85, 7.7, .3], [4.2, 8.75, .25]],
+  [[4.9, 8.75, 2.8], [5.2, 4.7, 2.6], [5.6, 4.4, 2.75], [5.95, 8.75, 3.6]],
+];
+const flows = [];
+// juice inside the tanks: its level drains while flying
+const tankJuice = tankCards.map(c => { const W = .95, Hh = W / ASP.tankEmpty, g = new THREE.PlaneGeometry(W * .5, Hh * .47); g.translate(0, Hh * .47 / 2, 0);
+  const jt = flowT.clone(); jt.needsUpdate = true; jt.repeat.set(1, 2); jt.rotation = Math.PI / 2; flows.push(jt);
+  const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: jt, transparent: true, opacity: .88 })); m.position.copy(c.position); m.position.y = .1 + Hh * .26;
+  m.quaternion.copy(c.quaternion); m.position.addScaledVector(dir(Math.atan2(c.position.z, c.position.x)), -.02); scene.add(m); return m });
+let fuel = 1, refill = 0;
+for (const T of TUBES) { const curve = new THREE.CatmullRomCurve3(T.map(([a, r, y]) => at(a, r, y))); const len = curve.getLength();
+  const ft = flowT.clone(); ft.needsUpdate = true; ft.repeat.set(len / .6, 1); flows.push(ft);
+  scene.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 160, .085, 12), new THREE.MeshBasicMaterial({ map: ft })));
+  scene.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 160, .13, 14), glassM));
+  for (let i = 0; i <= 6; i++) { const u = i / 6, c = new THREE.Mesh(new THREE.TorusGeometry(.14, .035, 6, 16), clampM); c.position.copy(curve.getPointAt(u));
+    c.lookAt(c.position.clone().add(curve.getTangentAt(u))); scene.add(c) } }
+// floating sparkles in the air (mid-depth)
+const motes = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(Array.from({ length: 160 * 3 }, (_, i) => i % 3 === 1 ? Math.random() * 4 : 0), 3)),
+  new THREE.PointsMaterial({ color: '#fffaf0', size: .06, transparent: true, opacity: .8 }));
+{ const p = motes.geometry.attributes.position; for (let i = 0; i < 160; i++) { const a = Math.random() * 6.283, r = 4 + Math.random() * 4.5; p.setX(i, Math.cos(a) * r); p.setZ(i, Math.sin(a) * r) } } scene.add(motes);
+
+// banana-slice platforms Lina hops up onto at each station
+const PLAT = []; { const tc = document.createElement('canvas'); tc.width = tc.height = 512; { const x = tc.getContext('2d');
+    x.fillStyle = '#f39a3a'; x.beginPath(); x.arc(256, 256, 252, 0, 7); x.fill(); x.fillStyle = '#fff1d6'; x.beginPath(); x.arc(256, 256, 226, 0, 7); x.fill();
+    for (let i = 0; i < 10; i++) { const a0 = i / 10 * Math.PI * 2 + .04, a1 = (i + 1) / 10 * Math.PI * 2 - .04; const g = x.createRadialGradient(256, 256, 20, 256, 256, 215); g.addColorStop(0, '#f7b24e'); g.addColorStop(1, '#f28a2e');
+      x.fillStyle = g; x.beginPath(); x.moveTo(256 + Math.cos((a0 + a1) / 2) * 18, 256 + Math.sin((a0 + a1) / 2) * 18); x.arc(256, 256, 212, a0, a1); x.closePath(); x.fill();
+      x.strokeStyle = 'rgba(255,230,180,.5)'; x.lineWidth = 3; for (let k = 0; k < 4; k++) { const a = a0 + (a1 - a0) * (k + .5) / 4; x.beginPath(); x.moveTo(256 + Math.cos(a) * 60, 256 + Math.sin(a) * 60); x.lineTo(256 + Math.cos(a) * 190, 256 + Math.sin(a) * 190); x.stroke() } }
+    x.fillStyle = '#fff1d6'; x.beginPath(); x.arc(256, 256, 22, 0, 7); x.fill() }
+  const top = new THREE.CanvasTexture(tc); top.colorSpace = THREE.SRGBColorSpace;
+  for (const s of ST) { if (s.k === 'door' || s.k === 'tanks') continue; const g = new THREE.Group(); g.position.copy(at(s.a, PATH)); scene.add(g);
+    const side = new THREE.Mesh(new THREE.CylinderGeometry(.82, .86, .16, 40, 1, true), new THREE.MeshLambertMaterial({ color: '#f39a3a' })); side.position.y = .08; g.add(side);
+    const cap = new THREE.Mesh(new THREE.CircleGeometry(.84, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: top, alphaTest: .3 })); cap.position.y = .161; cap.rotation.y = Math.random() * 6; g.add(cap);
+    blob(g.position, 2.0); PLAT.push({ p: g.position, r: .82, h: .16 }) } }
+// ---------- Lina ----------
+const FR = { idle: ['lina_idle0', 'lina_idle1'], walk: ['lina_walk0', 'lina_walk1', 'lina_walk2', 'lina_walk3'], jump: ['lina_jump0', 'lina_jump1'] };
+// her looks: day clothes (recoloured with the same mask and colours as the Juice Dreams closet) or pajamas
+const LMETA = {"day": {"idle0": [200, 435, 0.0029368083901302965], "idle1": [241, 444, 0.0029368083901302965], "walk0": [228, 424, 0.002952428966962752], "walk1": [182, 432, 0.002952428966962752], "walk2": [225, 429, 0.002952428966962752], "walk3": [172, 435, 0.002952428966962752], "jump0": [251, 385, 0.0031824942044491027], "jump1": [286, 382, 0.0031824942044491027]}, "pj": {"idle0": [237, 485, 0.002446135708747241], "idle1": [243, 484, 0.002446135708747241], "walk0": [281, 480, 0.0025375135383499466], "walk1": [233, 484, 0.0025375135383499466], "walk2": [283, 479, 0.0025375135383499466], "walk3": [241, 483, 0.0025375135383499466], "jump0": [312, 450, 0.0025145949293528557], "jump1": [351, 478, 0.0025145949293528557]}};
+const WK = 1.2 / (440 * 0.0029368083901302965);   // world height per (pixels × wpp), so day idle stays 1.2 tall
+const OUTFIT = { sweater: [['Classic', null, '#2b2b2e'], ['Navy', '#3a4a7a'], ['Berry', '#8a3552'], ['Forest', '#2f6b4f']],
+                 pants: [['Teal', null, '#3f8a8c'], ['Denim', '#4f72a8'], ['Plum', '#6e5a86'], ['Mustard', '#b8913f']] };
+let look = { pj: false, sweater: 0, pants: 0 }; try { Object.assign(look, JSON.parse(localStorage.getItem('linaOutfit') || '{}')) } catch (e) { }
+const S2L = new Float32Array(256).map((_, i) => { const c = i / 255; return c <= .04045 ? c / 12.92 : Math.pow((c + .055) / 1.055, 2.4) });
+const L2S = v => 255 * (v <= .0031308 ? v * 12.92 : 1.055 * Math.pow(Math.min(v, 1), 1 / 2.4) - .055);
+const loadImg = u => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = u });
+const dayPix = {}, dayTex = {}, pjTex = {};
+for (const n in LMETA.day) { const c = document.createElement('canvas'); [c.width, c.height] = LMETA.day[n]; const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; dayTex[n] = t;
+  pjTex[n] = tex('a/linapj_' + n + '.png') }
+function recolorTo(n, ctx) { const P = dayPix[n]; if (!P) return; const { art, mask } = P, o = ctx.createImageData(art.width, art.height), A = art.data, M = mask.data, O = o.data;
+  const sw = OUTFIT.sweater[look.sweater] || OUTFIT.sweater[0], pa = OUTFIT.pants[look.pants] || OUTFIT.pants[0];
+  const sc = sw[1] && new THREE.Color(sw[1]), pc = pa[1] && new THREE.Color(pa[1]);
+  for (let i = 0; i < A.length; i += 4) { let r = S2L[A[i]], g = S2L[A[i + 1]], b = S2L[A[i + 2]]; const L = .2126 * r + .7152 * g + .0722 * b, mr = M[i] / 255, mg = M[i + 1] / 255;
+    if (pc && mg > 0) { const k = Math.min(2, L / .1212); r += (pc.r * k - r) * mg; g += (pc.g * k - g) * mg; b += (pc.b * k - b) * mg }
+    if (sc && mr > 0) { const k = Math.min(3, L / .0653); r += (sc.r * k - r) * mr; g += (sc.g * k - g) * mr; b += (sc.b * k - b) * mr }
+    O[i] = L2S(r); O[i + 1] = L2S(g); O[i + 2] = L2S(b); O[i + 3] = A[i + 3] }
+  ctx.putImageData(o, 0, 0) }
+function bakeDay() { for (const n in dayTex) { recolorTo(n, dayTex[n].image.getContext('2d')); dayTex[n].needsUpdate = true } }
+const dayReady = Promise.all(Object.keys(LMETA.day).map(async n => { const [a, m] = await Promise.all([loadImg('a/lina_' + n + '.png'), loadImg('a/linamask_' + n + '.png')]);
+  const grab = img => { const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0); return g.getImageData(0, 0, c.width, c.height) };
+  dayPix[n] = { art: grab(a), mask: grab(m) } })).then(bakeDay);
+const saveLook = () => { try { localStorage.setItem('linaOutfit', JSON.stringify(look)) } catch (e) { } };
+const lina = new THREE.Sprite(new THREE.SpriteMaterial({ map: dayTex.idle0, alphaTest: .3 })); lina.center.set(.5, 0); scene.add(lina);
+const lShadow = blob(new THREE.Vector3(), .75);
+
+const pop = new THREE.Sprite(new THREE.SpriteMaterial({ map: getTex('pop_alert'), transparent: true, depthTest: false })); pop.scale.set(.42, .42, 1); scene.add(pop);
+const L = { a: -.35, r: PATH, y: 0, g: 0, vy: 0, face: 1, t: 0, outfit: -1, hat: -1, flying: 0 };
+
+// ---------- input ----------
+const keys = {}; addEventListener('keydown', e => { if (typeof editing !== 'undefined' && editing) { if (e.key === 'Escape' || e.key === 'Enter') { if (!cl.hidden) closeCloset(); else closeBoard() } return } keys[e.key] = true; if (e.key === ' ' || e.key === 'ArrowUp' || e.key === 'w') jump(); if (e.key === 'Enter' || e.key === 'e') act() });
+addEventListener('keyup', e => keys[e.key] = false);
+const hold = (id, k) => { const el = document.getElementById(id);
+  el.addEventListener('pointerdown', e => { e.preventDefault(); keys[k] = true; el.classList.add('on'); el.setPointerCapture(e.pointerId) });
+  for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) el.addEventListener(ev, () => { keys[k] = false; el.classList.remove('on') }) };
+hold('L', 'padL'); hold('R', 'padR');
+document.getElementById('J').addEventListener('pointerdown', e => { e.preventDefault(); jump() });
+const actBtn = document.getElementById('act'); actBtn.addEventListener('pointerdown', e => { e.preventDefault(); act() });
+
+// little sounds
+let ac; const blip = (f0, f1, d, type = 'triangle', v = .05) => { try { ac = ac || new AudioContext(); const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime;
+  o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + d); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+  o.connect(g).connect(ac.destination); o.start(t); o.stop(t + d) } catch (e) { } };
+function jump() { if (L.y <= L.g + .001) { L.vy = 4.6; blip(420, 820, .18) } }
+
+let near = null;
+function act() { if (!near) return;
+  if (near.k === 'dress') { openCloset() }
+  if (near.k === 'peri') { peri.hidden = false; periT = 0; blip(300, 900, .3, 'sine') }
+  if (near.k === 'door') { shipMusic.cue('door'); if (EMBED) parent.postMessage({ ship: 'exit' }, '*'); else say('The outside adventure is coming soon!') }
+  if (near.k === 'tanks') { if (fuel > .97) say('Full of juice — ready to fly!'); else { refill = 2.5; say('Glug glug… refilling!') } shipMusic.cue('refill') }
+  if (near.k === 'light') { openBoard(); blip(900, 1500, .12, 'sine') }
+  if (near.k === 'fly') { L.flying = 6; shipMusic.cue('fly'); if (EMBED) { say('3… 2… 1… blast off!'); setTimeout(() => parent.postMessage({ ship: 'fly' }, '*'), 1300) } blip(120, 60, 1.2, 'sawtooth', .04) }
+  if (near.k === 'feed') { for (let i = 0; i < 7; i++) { const k = new THREE.Mesh(new THREE.SphereGeometry(.045, 6, 5), paint('#8a5a34')); const p = at(ST[3].a - .06, 6.85, 1 + Math.random() * .4); k.position.copy(p); k.userData = { vy: 0, d: i * .08 }; scene.add(k); kib.push(k) }
+    luna.hop = .8; shipMusic.cue('feed') } }
+
+// periscope view: the sky painting through a round lens
+const peri = document.createElement('div'); peri.hidden = true; peri.style.cssText = "position:fixed;inset:0";
+const periSky = document.createElement('div');
+periSky.style.cssText = "position:absolute;inset:0;background:#2b2233 url(a/sky.webp) 0 50%/auto 140% repeat-x;-webkit-mask:radial-gradient(circle at 50% 50%,#000 34vmin,transparent 34.2vmin);mask:radial-gradient(circle at 50% 50%,#000 34vmin,transparent 34.2vmin)";
+const periRing = document.createElement('div'); periRing.style.cssText = "position:absolute;left:50%;top:50%;width:72vmin;height:72vmin;transform:translate(-50%,-50%);border-radius:50%;border:2.5vmin solid #d8b27a;box-sizing:border-box;box-shadow:0 0 0 100vmax #3a2a2add,inset 0 0 4vmin #0006;pointer-events:none";
+peri.append(periSky, periRing); document.body.appendChild(peri); let periT = 0; peri.addEventListener('pointerdown', () => peri.hidden = true);
+const hint = document.getElementById('hint'); let sayT = 0; const say = t => { hint.textContent = t; sayT = 2.5 };
+let editing = false;
+// ---------- the dress-up closet ----------
+const cl = document.createElement('div'); cl.hidden = true;
+cl.innerHTML = `<style>
+ #cl{position:fixed;inset:0;background:#3a2530e6;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;z-index:5;color:#fff8ef;padding:12px;box-sizing:border-box}
+ #clCard{background:#fff3e6;border-radius:24px;box-shadow:0 6px 0 #c98e76;padding:12px 16px 16px;display:flex;flex-direction:column;align-items:center;gap:10px;color:#7a4a35;max-width:94vw}
+ #clCv{width:min(46vw,190px);height:auto;filter:drop-shadow(0 6px 4px #0002)}
+ .tabs{display:flex;gap:8px}.tabs button{font:inherit;font-size:16px;font-weight:700;border:0;border-radius:999px;padding:8px 16px;background:#f0d6c8;color:#7a4a35}
+ .tabs button[aria-pressed=true]{background:#e8a33d;color:#fff;box-shadow:0 3px 0 #b07a22}
+ .row{display:flex;align-items:center;gap:10px}.row b{width:66px;text-align:right;font-size:15px}
+ .sw{width:38px;height:38px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 2px #e3c3b2}.sw[aria-pressed=true]{box-shadow:0 0 0 3px #e8a33d;transform:scale(1.12)}
+ #clLock{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}#clLock div{width:46px;height:54px;border-radius:12px;background:#f0e2d8;position:relative;display:flex;align-items:center;justify-content:center}
+ #clLock img{max-width:38px;max-height:46px;filter:grayscale(1) brightness(.75) opacity(.5)}#clLock div::after{content:'🔒';position:absolute;right:-4px;bottom:-4px;font-size:15px}
+ .note{font-size:13px;opacity:.85;margin-top:-4px}
+ #clDone{font:inherit;font-size:18px;font-weight:700;border:0;border-radius:999px;padding:10px 26px;color:#fff;background:#e8a33d;box-shadow:0 3px 0 #b07a22}
+</style><div id="cl"><div id="clCard"><canvas id="clCv"></canvas>
+ <div class="tabs"><button id="tDay">Day clothes</button><button id="tPj">Pajamas</button></div>
+ <div id="clCols"><div class="row" id="rSw"><b>Sweater</b></div><div class="row" id="rPa" style="margin-top:8px"><b>Pants</b></div></div>
+ <div id="clLock"></div><div class="note">More outfits are hiding in new worlds!</div></div>
+ <button id="clDone">Done ✓</button></div>`;
+document.body.appendChild(cl);
+const clCv = cl.querySelector('#clCv'), clX = clCv.getContext('2d');
+function drawCloset() { const n = 'idle0', set = look.pj ? 'pj' : 'day', [w, h] = LMETA[set][n]; clCv.width = w; clCv.height = h;
+  if (look.pj) { const im = pjTex[n].image; if (im && im.complete) clX.drawImage(im, 0, 0) } else recolorTo(n, clX);
+  cl.querySelector('#tDay').setAttribute('aria-pressed', !look.pj); cl.querySelector('#tPj').setAttribute('aria-pressed', look.pj);
+  cl.querySelector('#clCols').style.visibility = look.pj ? 'hidden' : 'visible';
+  for (const [part, id] of [['sweater', 'rSw'], ['pants', 'rPa']]) cl.querySelectorAll('#' + id + ' .sw').forEach((b, i) => b.setAttribute('aria-pressed', i === look[part])) }
+for (const [part, id] of [['sweater', 'rSw'], ['pants', 'rPa']]) OUTFIT[part].forEach(([name, hex, show], i) => { const b = document.createElement('button'); b.className = 'sw'; b.style.background = hex || show; b.title = name; b.setAttribute('aria-label', name + ' ' + part);
+  b.onclick = () => { look[part] = i; drawCloset(); blip(600 + i * 120, 900 + i * 120, .1, 'sine', .04) }; cl.querySelector('#' + id).appendChild(b) });
+cl.querySelector('#tDay').onclick = () => { look.pj = false; drawCloset(); blip(500, 900, .12) };
+cl.querySelector('#tPj').onclick = () => { look.pj = true; drawCloset(); blip(700, 400, .18, 'sine') };
+['raincoat', 'cape', 'dress', 'overalls', 'sunhat', 'pilot'].forEach(n => { const d = document.createElement('div'); d.title = 'Locked'; d.innerHTML = `<img src="a/${n}.webp" alt="">`; cl.querySelector('#clLock').appendChild(d) });
+function openCloset() { editing = true; cl.hidden = false; for (const k in keys) keys[k] = false; dayReady.then(drawCloset) }
+function closeCloset() { editing = false; cl.hidden = true; bakeDay(); saveLook(); L.vy = 3.4; shipMusic.cue('dress'); say(look.pj ? 'Cozy pajamas on!' : 'Looking great!') }
+cl.querySelector('#clDone').onclick = closeCloset;
+// ---------- the light board editor ----------
+const ed = document.createElement('div'); ed.hidden = true;
+ed.innerHTML = `<style>
+ #ed{position:fixed;inset:0;background:#2a1f2ae6;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;z-index:5;touch-action:none}
+ #edFrame{background:linear-gradient(#d9b27a,#c39558);padding:14px;border-radius:22px;box-shadow:0 6px 0 #8f6a3c,0 0 0 4px #f1d9a8 inset}
+ #edC{display:block;border-radius:12px;touch-action:none}
+ #edPal{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;max-width:94vw}
+ .pc{width:44px;height:44px;border-radius:50%;border:3px solid #fff8;box-shadow:0 0 14px var(--c);background:var(--c)}
+ .pc.sel{border-color:#fff;transform:scale(1.18)}
+ .pc.er{background:#4a3f55;box-shadow:none;color:#fff;font-size:20px;display:flex;align-items:center;justify-content:center}
+ #edBtns{display:flex;gap:12px}
+ #edBtns button{font:inherit;font-size:18px;font-weight:700;border:0;border-radius:999px;padding:10px 22px;color:#fff;background:#d98872;box-shadow:0 3px 0 #a9614f}
+ #edBtns #edDone{background:#e8a33d;box-shadow:0 3px 0 #b07a22}
+</style><div id="ed"><div id="edFrame"><canvas id="edC"></canvas></div><div id="edPal"></div>
+<div id="edBtns"><button id="edClear">Clear</button><button id="edDone">Done ✓</button></div></div>`;
+document.body.appendChild(ed);
+const edC = ed.querySelector('#edC'), edX = edC.getContext('2d'), pal = ed.querySelector('#edPal'); let cur = 1;
+[...COLS.map((c, i) => i + 1), 0].forEach(v => { const b = document.createElement('div'); b.className = 'pc' + (v ? '' : ' er'); if (v) b.style.setProperty('--c', COLS[v - 1]); else b.textContent = '⌫';
+  b.onpointerdown = e => { e.preventDefault(); cur = v; pal.querySelectorAll('.pc').forEach(q => q.classList.toggle('sel', q === b)); blip(500 + v * 60, 700 + v * 60, .08, 'sine', .04) }; pal.appendChild(b); if (v === 1) b.classList.add('sel') });
+function sizeEd() { const maxW = innerWidth * .92 - 28, maxH = innerHeight - 190, cell = Math.floor(Math.min(maxW / BW, maxH / BH)), dpr = Math.min(devicePixelRatio, 2);
+  edC.style.width = cell * BW + 'px'; edC.style.height = cell * BH + 'px'; edC.width = cell * BW * dpr; edC.height = cell * BH * dpr; redrawEd() }
+const redrawEd = () => paintPegs(edX, edC.width, edC.height);
+let lastCell = -1, painting = false;
+function poke(e) { const r = edC.getBoundingClientRect(), i = Math.floor((e.clientX - r.left) / r.width * BW), j = Math.floor((e.clientY - r.top) / r.height * BH);
+  if (i < 0 || j < 0 || i >= BW || j >= BH) return; const k = j * BW + i; if (k === lastCell) return; lastCell = k;
+  if (pegs[k] === cur) return; pegs[k] = cur; redrawEd(); if (cur) blip(400 + (BH - j) * 70, 600 + (BH - j) * 80, .07, 'sine', .035); else blip(300, 200, .05, 'triangle', .03) }
+edC.addEventListener('pointerdown', e => { e.preventDefault(); painting = true; lastCell = -1; edC.setPointerCapture(e.pointerId); poke(e) });
+edC.addEventListener('pointermove', e => { if (painting) poke(e) });
+for (const ev of ['pointerup', 'pointercancel']) edC.addEventListener(ev, () => painting = false);
+ed.querySelector('#edClear').onpointerdown = e => { e.preventDefault(); pegs.fill(0); redrawEd(); blip(600, 150, .25, 'triangle', .05) };
+ed.querySelector('#edDone').onpointerdown = e => { e.preventDefault(); closeBoard() };
+function openBoard() { editing = true; ed.hidden = false; for (const k in keys) keys[k] = false; sizeEd() }
+function closeBoard() { editing = false; ed.hidden = true; drawBoard(); savePegs(); boardGlow = 1.2; say('Your picture is on the light board!');
+  shipMusic.cue('light') }
+addEventListener('resize', () => { if (editing) sizeEd() });
+let boardGlow = 0;
+// ---------- loop ----------
+const clock = new THREE.Clock(); let camA = L.a, T = 0;
+const setLina = (n) => { const k = n.slice(5), set = look.pj ? 'pj' : 'day', [w, h, wpp] = LMETA[set][k]; lina.material.map = (look.pj ? pjTex : dayTex)[k]; lina.scale.set(-w * wpp * WK * L.face, h * wpp * WK, 1) };   // her drawings face left, so flip to face the way she walks
+function tick() {
+  const dt = Math.min(clock.getDelta(), .05); T += dt;
+  if (away) { clock.getDelta(); requestAnimationFrame(tick); return }
+  if (editing) { renderer.render(scene, camera); requestAnimationFrame(tick); return }
+  const mv = (keys.ArrowRight || keys.d || keys.padR ? 1 : 0) - (keys.ArrowLeft || keys.a || keys.padL ? 1 : 0);
+  if (mv) L.face = mv;
+  L.a += mv * 2.3 / L.r * dt;                       // walk around the ring
+  { const p0 = at(L.a, L.r); let gh = 0; for (const q of PLAT) if (p0.distanceTo(q.p) < q.r) gh = q.h;
+    if (gh > L.g && L.y <= L.g + .01) L.y = gh; L.g = gh }    // little step up onto the banana slice
+  L.vy -= 12 * dt; L.y = Math.max(L.g, L.y + L.vy * dt); if (L.y === L.g) L.vy = Math.max(0, L.vy);
+  L.t += dt * (mv ? 9 : 2.2);
+  const air = L.y > L.g + .02, frames = air ? FR.jump : mv ? FR.walk : FR.idle, f = frames[(L.t | 0) % frames.length];
+  const p = at(L.a, L.r); setLina(air ? (L.vy > 0 ? FR.jump[0] : FR.jump[1]) : f);
+  lina.position.copy(p).setY(L.y); lShadow.position.copy(p).setY(L.g + .013); lShadow.scale.setScalar(1 - Math.min(L.y - L.g, 1) * .4);
+  const hh = lina.scale.y;
+
+
+  // nearest station
+  near = null; for (const s of ST) { let d = Math.atan2(Math.sin(L.a - s.a), Math.cos(L.a - s.a)); if (Math.abs(d) < .2) near = s }
+  actBtn.hidden = !near; if (near) actBtn.textContent = near.label;
+  pop.visible = !!near; pop.position.copy(p).setY(L.y + hh + .05 + Math.sin(T * 5) * .04).addScaledVector(new THREE.Vector3(-Math.sin(L.a), 0, Math.cos(L.a)), .42);
+
+  // camera: just behind the middle of the room, always looking out at Lina, easing to follow
+  let d = L.a - camA; d = Math.atan2(Math.sin(d), Math.cos(d)); camA += d * Math.min(1, dt * 3.2);
+  const lead = camA + L.face * .05, shake = L.flying > 0 ? Math.sin(T * 60) * .02 : 0;
+  camera.position.copy(at(lead, .6, 1.75 + shake)); camera.lookAt(at(lead, 9, 1.35));
+
+  // life
+  wheel.rotation.z += dt * (L.flying > 0 ? 6 : .3) * (L.flying > 0 ? Math.sin(T * 2) : 1); L.flying = Math.max(0, L.flying - dt);
+  for (const c of sway) { c.userData.q0 = c.userData.q0 || c.quaternion.clone(); c.quaternion.copy(c.userData.q0); c.rotateZ(Math.sin(T * 1.4 + c.userData.sway) * .04) }   // (setting rotation.z directly flipped them upside down)
+  luna.sp.material.map = getTex(((T * 1.6) | 0) % 2 ? 'luna_idle1' : 'luna_idle0'); luna.hop = Math.max(0, luna.hop - dt); luna.sp.position.y = Math.abs(Math.sin(luna.hop * 8)) * .25 * (luna.hop > 0);
+  for (const k of kib) { if ((k.userData.d -= dt) > 0) continue; k.userData.vy -= 9 * dt; k.position.y = Math.max(.12, k.position.y + k.userData.vy * dt) }
+  if (kib.length > 40) kib.splice(0, 7).forEach(k => scene.remove(k));
+  const mp = motes.geometry.attributes.position; for (let i = 0; i < 160; i++) { let y = mp.getY(i) + dt * .08; if (y > 4) y = 0; mp.setY(i, y) } mp.needsUpdate = true;
+  shipMusic.update({ flying: L.flying > 0 });
+  for (const f of flows) f.offset.x -= dt * (L.flying > 0 ? 2.2 : .5);
+  if (L.flying > 0) fuel = Math.max(.08, fuel - dt * .09); if (refill > 0) { refill -= dt; fuel = Math.min(1, fuel + dt * .5) }
+  tankJuice.forEach(m => m.scale.y = fuel);
+  prop.rotateZ(dt * (L.flying > 0 ? 18 : 1.2));
+  if (!peri.hidden) { periT += dt; periSky.style.backgroundPositionX = (-periT * 60) + 'px'; if (periT > 5) peri.hidden = true }
+  if (sayT > 0 && (sayT -= dt) <= 0) hint.textContent = 'Walk all the way around the ship ← →';
+  renderer.render(scene, camera); requestAnimationFrame(tick) }
+requestAnimationFrame(tick);
+window.__t = { L, keys, act, ST, lina, pop, FGP, snapAt: a => { L.a = a; camA = a; L.face = 1 } };
+// talking with the game outside
+let away = false;
+if (EMBED) { const D = ST.find(s => s.k === 'door'); D.label = 'Go outside'; document.getElementById('hint').textContent = 'Walk around the ship · the door takes you back outside';
+  addEventListener('message', e => { const m = e.data && e.data.ship; if (!m) return;
+    if (m === 'enter') { away = false; L.a = D.a - .22; camA = L.a; L.face = -1; L.flying = 0; shipMusic.start(); shipMusic.pause(false); say('Welcome aboard!') }
+    if (m === 'hide') { away = true; shipMusic.pause(true) }
+    if (m === 'landed') { away = false; L.flying = 0; shipMusic.pause(false); say('What a trip! Splashdown — and back on the far bank.') } }) }
+{ const sb = document.getElementById('snd'), lab = () => { sb.classList.toggle('off', shipMusic.muted); sb.setAttribute('aria-label', shipMusic.muted ? 'Sound off' : 'Sound on') };
+  lab(); sb.addEventListener('pointerdown', e => { e.stopPropagation(); shipMusic.setMuted(!shipMusic.muted); lab() }) }
+</script>
+</body>
+</html>
