@@ -56,7 +56,7 @@
   .arrow.prev { left: 14px; } .arrow.next { right: 14px; }
 
   /* thumbnails */
-  .thumbs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+  .thumbs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
   .thumb {
     padding: 0; border: 4px solid transparent; border-radius: 18px; overflow: hidden; background: var(--cream); cursor: pointer;
     text-align: left; font: inherit; color: var(--ink); transition: transform .2s ease, border-color .2s ease;
@@ -84,7 +84,7 @@
   </header>
 
   <section class="stage" aria-roledescription="carousel" aria-label="Games">
-    <div class="slide on" id="s0" role="group" aria-label="1 of 4">
+    <div class="slide on" id="s0" role="group" aria-label="1 of 5">
       <img src="/games/thumbs/juice.webp" alt="Lina in pajamas holding her teddy in a starry bedroom with a bunk bed">
       <div class="cap">
         <div><h2>Juice Dreams</h2><p>Lina floats out of bed after a juice box and chases her teddy through a dreamy forest.</p></div>
@@ -92,7 +92,7 @@
           <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z" fill="currentColor"></path></svg></a>
       </div>
     </div>
-    <div class="slide" id="s1" role="group" aria-label="2 of 4">
+    <div class="slide" id="s1" role="group" aria-label="2 of 5">
       <img src="/games/thumbs/miles.webp" alt="A pirate ship on sunny waves with Miles at the wheel and a parrot on the mast">
       <div class="cap">
         <div><h2>Miles's Dream</h2><p>Sail the pirate ship, hop onto islands and dig up treasure.</p></div>
@@ -100,7 +100,7 @@
           <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z" fill="currentColor"></path></svg></a>
       </div>
     </div>
-    <div class="slide" id="s2" role="group" aria-label="3 of 4">
+    <div class="slide" id="s2" role="group" aria-label="3 of 5">
       <img src="/games/thumbs/rocket.webp" alt="Lina and Luna in the forest beside the fruit rocket on its launch pad">
       <div class="cap">
         <div><h2>Rocket Test</h2><p>Climb aboard Lina's fruit rocket, change its shape, and blast off to space and the sea.</p></div>
@@ -108,11 +108,19 @@
           <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z" fill="currentColor"></path></svg></a>
       </div>
     </div>
-    <div class="slide" id="s3" role="group" aria-label="4 of 4">
+    <div class="slide" id="s3" role="group" aria-label="4 of 5">
       <img src="/games/thumbs/handheld.webp" alt="Lina in pajamas in her bedroom, from the handheld version of Juice Dreams">
       <div class="cap">
         <div><h2>Juice Dreams · handheld version</h2><p>The same Juice Dreams that runs on the handheld, playing right in the browser.</p></div>
         <a class="play" href="/games/juice-dreams-handheld/">Play
+          <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z" fill="currentColor"></path></svg></a>
+      </div>
+    </div>
+    <div class="slide" id="s4" role="group" aria-label="5 of 5">
+      <img src="/games/thumbs/brightlight.webp" alt="A dark peg board with a line of glowing rainbow pegs">
+      <div class="cap">
+        <div><h2>Bright Light</h2><p>Make glowing pictures one peg at a time, or trace a heart, star or rocket. Arrows move, Space places a peg, Q and E change colour, Enter opens the menu.</p></div>
+        <a class="play" href="/games/brightlight-handheld/">Play
           <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z" fill="currentColor"></path></svg></a>
       </div>
     </div>
@@ -127,6 +135,7 @@
     <button class="thumb" type="button" data-i="1"><img src="/games/thumbs/miles.webp" alt=""><span>Miles's Dream</span></button>
     <button class="thumb" type="button" data-i="2"><img src="/games/thumbs/rocket.webp" alt=""><span>Rocket Test</span></button>
     <button class="thumb" type="button" data-i="3"><img src="/games/thumbs/handheld.webp" alt=""><span>Handheld version</span></button>
+    <button class="thumb" type="button" data-i="4"><img src="/games/thumbs/brightlight.webp" alt=""><span>Bright Light</span></button>
   </nav>
 
   <p class="note">Best on a computer or tablet. Keyboard, touch or a game controller all work.</p>
