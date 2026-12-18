@@ -5,3 +5,4 @@ brightlight|Bright Light
 sketchbook|Lina's Sketchbook
 raid51|Raid 51
 baobuddy|Bao Buddy
+shakesketch|Shake Sketch
