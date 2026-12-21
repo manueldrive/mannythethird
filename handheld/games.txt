@@ -1,9 +1,7 @@
 juicedreams|Dream Dreams
 milesdream|Miles Dream
-rockettest|Rocket Test
 brightlight|Bright Light
-sketchbook|Lina's Sketchbook
-raid51|Raid 51
+sketchbook|Sketchbook
 baobuddy|Bao Buddy
 shakesketch|Shake Sketch
 snake|Fruit Snake
