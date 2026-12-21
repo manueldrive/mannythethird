@@ -5,3 +5,4 @@ sketchbook|Sketchbook
 baobuddy|Bao Buddy
 shakesketch|Shake Sketch
 snake|Fruit Snake
+squishysums|Squishy Sums
