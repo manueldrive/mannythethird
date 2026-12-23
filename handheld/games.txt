@@ -7,3 +7,4 @@ shakesketch|Shake Sketch
 snake|Fruit Snake
 squishysums|Squishy Sums
 zebrachase|Zebra Chase
+peekfind|Peek and Find
