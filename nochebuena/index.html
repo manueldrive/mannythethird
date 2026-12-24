@@ -68,7 +68,6 @@ header p{margin:8px 0 0;font-size:19px}
 .grid a{color:inherit;text-decoration:none;display:block}
 .grid img{width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:16px;display:block;transition:transform .2s}
 .grid a:hover img{transform:translateY(-4px)}
-.grid .rt{width:100%;aspect-ratio:16/10;border-radius:16px;background:#141016;color:#f2ece4;display:grid;place-content:center;text-align:center;font:900 30px/.95 Nunito,sans-serif;text-transform:uppercase}
 .grid strong{display:block;margin-top:8px;font-size:18px;font-weight:900;line-height:1.2}
 .grid span{font-size:15px;line-height:1.3;display:block}
 .grid em{display:inline-block;margin-top:6px;font-style:normal;font-weight:900;color:var(--red);text-decoration:underline;text-underline-offset:4px}
@@ -92,7 +91,7 @@ header p{margin:8px 0 0;font-size:19px}
     <div class="tools" id="tools" hidden><button id="zero" type="button">Start a new round</button><button id="edit" type="button">Remove a player</button></div>
   </section>
   <section class="snow" aria-labelledby="fh">
-    <img class="pic" src="/nochebuena/farm.webp" alt="Crayon-colored snowmen on a snowy farm with a red barn">
+    <img class="pic" src="/nochebuena/farm.webp" alt="Colorful snowmen on a snowy farm with a red barn">
     <h2 id="fh">Send a snowman</h2>
     <p>Color a snowman on paper, take its picture, and it grows on the farm.</p>
     <div class="go">
@@ -123,11 +122,9 @@ const $ = i => document.getElementById(i);
 const GAMES = [
   ['Pin the Nose', 'Blindfold on. Closest carrot to the circle wins.', '/nochebuena/pin-the-nose.pdf', '/nochebuena/pin-the-nose.webp', 'Print it'],
   ['Christmas Bingo', 'Cover what gets called. First five in a row wins.', '/nochebuena/bingo.pdf', '/nochebuena/bingo.webp', 'Print cards'],
-  ['Christmas Pictionary', 'Pull a word and draw it. No talking!', '/nochebuena/pictionary.pdf', '/nochebuena/pictionary.svg', 'Print words'],
-  ['Shark Lagoon', 'Color a shark and watch it swim.', 'https://manueldrive.github.io/drawtogether/', '/nochebuena/shark.webp', 'Play'],
-  ['Red Thread', 'Murder mystery for 2 to 6 players.', 'https://playredthread.com/', null, 'Play']
+  ['Christmas Pictionary', 'Pull a word and draw it. No talking!', '/nochebuena/pictionary.pdf', '/nochebuena/pictionary.svg', 'Print words']
 ];
-$('grid').innerHTML = GAMES.map(([n, d, u, i, go]) => `<a href="${u}">${i ? `<img src="${i}" alt="" loading="lazy">` : '<div class="rt" aria-hidden="true">Red<br>Thread</div>'}<strong>${n}</strong><span>${d}</span><em>${go}</em></a>`).join('');
+$('grid').innerHTML = GAMES.map(([n, d, u, i, go]) => `<a href="${u}"><img src="${i}" alt="" loading="lazy"><strong>${n}</strong><span>${d}</span><em>${go}</em></a>`).join('');
 
 /* ---- poinsettias ---- */
 const petals = (n, r, w, c, o) => Array.from({ length: n }, (_, k) => `<path d="M0 0C${w} ${-r * .35} ${w * .8} ${-r * .75} 0 ${-r}C${-w * .8} ${-r * .75} ${-w} ${-r * .35} 0 0" fill="${c}" transform="rotate(${k * 360 / n + o})"/>`).join('');
