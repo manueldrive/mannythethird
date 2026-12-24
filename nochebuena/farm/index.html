@@ -190,10 +190,9 @@ const sprouts=[];
 [-2.7,-3.35].forEach((z,r)=>{for(let i=0;i<7;i++){ // rows of baby snowmen just poking up
   const x=-3.6+i*.72+r*.3,g=new THREE.Group();g.position.set(x,hgt(x,z)-.03,z);scene.add(g);sprouts.push(g);
   add(g,sph(.24,16,8),snowM).scale.set(1.2,.35,1);
-  const k=(i+r*2)%3,h=add(g,sph(.1,16,12),hatWhite,0,.1,0);
-  if(k<2){add(g,sph(.012,6,6),black,-.035,.13,.093);add(g,sph(.012,6,6),black,.035,.13,.093);add(g,cone(.017,.06,8),carrot,0,.1,.12,PI/2)}
+  const k=(i+r)%2;add(g,sph(.1,16,12),hatWhite,0,.1,0);
+  add(g,sph(.012,6,6),black,-.035,.13,.093);add(g,sph(.012,6,6),black,.035,.13,.093);add(g,cone(.017,.06,8),carrot,0,.1,.12,PI/2)
   if(k===0){add(g,cone(.09,.18),hatRed,0,.24,0);add(g,tor(.085,.022),hatWhite,0,.17,0,PI/2);add(g,sph(.03,8,6),hatWhite,0,.34,0)}
-  if(k===2){h.visible=false;add(g,cone(.05,.2,10),carrot,0,.14,0,PI);[-.4,0,.4].forEach(a=>add(g,cyl(.008,.012,.12,5),pineM,a*.06,.29,0,0,0,-a))}
 }});
 
 /* ---------- New snowmen grow at HOME; the two farmers build theirs inside the barn ---------- */
