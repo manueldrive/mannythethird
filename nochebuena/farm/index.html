@@ -76,10 +76,10 @@ h1{font-size:clamp(22px,4.4vw,34px);text-shadow:0 2px 0 var(--deep);margin-right
 <div class="sheet" id="scanSheet" hidden><div class="panel" role="dialog" aria-modal="true" aria-labelledby="st">
   <h2 id="st">Dress your snowman</h2>
   <div class="two"><canvas id="cropC"></canvas><div id="pv"></div></div>
-  <div class="row" id="photoTools"><p style="flex:1 1 220px">Drag the yellow box so it hugs the snowman.</p><button class="chip" id="rot">Rotate photo</button></div>
+  <div class="row" id="photoTools"><p style="flex:1 1 220px">Drag the yellow box so it hugs the drawing.</p><button class="chip" id="rot">Rotate photo</button></div>
   <div class="row" id="hats" role="group" aria-label="Hat"></div>
-  <div class="row"><button class="chip" id="faceBtn" aria-pressed="true">Add coal eyes and carrot nose</button></div>
-  <label class="name">Snowman's name<input id="nameIn" maxlength="18" placeholder="Sir Melts-a-Lot" autocomplete="off"></label>
+  <div class="row" id="faceRow"><button class="chip" id="faceBtn" aria-pressed="true">Add coal eyes and carrot nose</button></div>
+  <label class="name"><span id="nameLb">Snowman's name</span><input id="nameIn" maxlength="18" placeholder="Sir Melts-a-Lot" autocomplete="off"></label>
   <div class="row end"><button class="btn" data-close>Cancel</button><button class="btn go" id="plant">Send to the farm</button></div>
 </div></div>
 <div class="sheet" id="drawSheet" hidden><div class="panel" role="dialog" aria-modal="true" aria-labelledby="dt">
@@ -98,14 +98,21 @@ header a{text-decoration:none;color:inherit;white-space:nowrap}
 #qr{position:fixed;right:var(--r);bottom:calc(16px + var(--b));background:#fff;color:var(--deep);border-radius:16px;padding:10px;display:flex;align-items:center;gap:12px;font-weight:800;line-height:1.2}
 #qr img{width:104px;height:104px;display:block;image-rendering:pixelated}#qr span{width:112px}
 @media(max-width:1000px),(max-height:560px){#qr{display:none}}
-#sendSheet .btn{min-height:60px;font-size:19px}
+#sendSheet .btn,#ornSheet .btn{min-height:60px;font-size:19px}
 </style>
-<div id="qr"><img id="qrImg" alt="QR code to send a snowman"><span>Scan to send your snowman here</span></div>
+<div id="qr"><img id="qrImg" alt="QR code to send a snowman"><span>Scan to send a snowman or ornament</span></div>
 <div class="sheet" id="sendSheet" hidden><div class="panel" role="dialog" aria-modal="true" aria-labelledby="sst">
   <h2 id="sst">Send a snowman to the farm</h2>
   <p>Lay the drawing flat in good light and fit the whole snowman in the picture.</p>
   <label for="file" class="btn go"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.500"/></svg>Take a picture</label>
   <button class="btn" id="sendDraw">Draw on this screen instead</button>
+  <button class="btn" id="toOrn">Make an ornament</button>
+  <button class="btn" data-close>Just look at the farm</button>
+</div></div>
+<div class="sheet" id="ornSheet" hidden><div class="panel" role="dialog" aria-modal="true" aria-labelledby="ot">
+  <h2 id="ot">Hang an ornament on the trees</h2>
+  <button class="btn go" id="ornDraw"><svg viewBox="0 0 24 24"><path d="M4 20l4-1L19 8l-3-3L5 16z"/></svg>Draw it here</button>
+  <label for="file" class="btn">Take a picture of one on paper</label>
   <button class="btn" data-close>Just look at the farm</button>
 </div></div>
 <div id="toast" role="status" hidden></div>
@@ -113,7 +120,7 @@ header a{text-decoration:none;color:inherit;white-space:nowrap}
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
-<script src="/nochebuena/net.js"></script>
+<script src="/nochebuena/net.js?v=2"></script>
 <script src="/nochebuena/qrcode.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
@@ -282,6 +289,29 @@ function addMan(rec,planted){
 function removeMan(s){puff(s.x,.4,s.z,30);scene.remove(s.g);s.map.dispose();s.m.dispose();s.label.remove();men=men.filter(o=>o!==s);save()}
 function save(){if(LIVE)return true;try{localStorage.setItem(KEY,JSON.stringify(men.map(s=>s.rec)));return true}catch(e){return false}}
 
+/* ---------- Ornaments: drawings hung on the trees behind the fence ---------- */
+const OR=.17,ornG=sph(OR,28,20),ornGold=std(0xffcf5a,{emissive:0xa8741a,fog:false});
+{const p=ornG.attributes.position,u=ornG.attributes.uv;for(let i=0;i<p.count;i++)u.setXY(i,p.getX(i)/OR*.47+.5,p.getY(i)/OR*.47+.5)}
+const SLOTS=[]; // [x,y,z] in front of each tree, dealt out one tree at a time so they all fill up together
+[[0,.36,.42],[-.5,.7,.35],[.5,.7,.35],[-.8,.34,.42],[.8,.34,.42],[0,1.03,.27]].forEach(([a,y,r])=>
+  [[-2.2,-7.4,1.7],[-.4,-8.4,1.5],[-3.9,-5.2,1.5],[6.4,-6.6,1.9],[-5.4,-6.2,1.9]].forEach(([x,z,k])=>{const f=a+Math.atan2(-x,6-z);SLOTS.push([x+Math.sin(f)*(r*k+.08),hgt(x,z)-.05+y*k,z+Math.cos(f)*(r*k+.08)])}));
+function buildOrn(rec){
+  const g=new THREE.Group(),bob=new THREE.Group(),c=mk(256,256),q=c.getContext('2d'),map=new THREE.CanvasTexture(c);g.add(bob);map.encoding=THREE.sRGBEncoding;
+  q.fillStyle='#fffaf0';q.fillRect(0,0,256,256);const i=new Image();i.onload=()=>{q.globalCompositeOperation='multiply';q.drawImage(i,0,0,256,256);map.needsUpdate=true};i.src=rec.src;
+  const m=std(0xffffff,{map,emissive:0xffffff,emissiveMap:map,emissiveIntensity:.7,fog:false,roughness:.5});
+  add(bob,ornG,m,0,-OR,0);add(bob,cyl(.04,.045,.05,14),ornGold,0,.01,0);add(bob,tor(.028,.008),ornGold,0,.055,0);
+  const halo=new THREE.Sprite(new THREE.SpriteMaterial({map:glow,blending:THREE.AdditiveBlending,transparent:true,depthWrite:false,opacity:.22}));halo.scale.set(.8,.8,1);halo.position.set(0,-OR,.02);g.add(halo);
+  return {g,bob,m,map,halo,pool:halo};
+}
+let orns=[];
+function addOrn(rec,fresh){
+  if(orns.length>=SLOTS.length)removeOrn(orns[0]); // trees are full: the oldest makes room
+  const at=SLOTS.findIndex((_,i)=>!orns.some(o=>o.at===i)),o={...buildOrn(rec),rec,at,pop:fresh?0:1,joy:0},[x,y,z]=SLOTS[at];
+  o.g.position.set(x,y+OR,z);o.g.rotation.y=Math.atan2(-x,6-z);o.g.traverse(n=>n.userData.orn=o);scene.add(o.g);orns.push(o);
+  if(fresh){o.joy=1;puff(x,y,z+.2,30);chime()}
+}
+function removeOrn(o){scene.remove(o.g);o.map.dispose();o.m.dispose();orns=orns.filter(x=>x!==o)}
+
 /* ---------- Snow, sparkles, puffs, snowballs ---------- */
 function snowLayer(n,b,size,map,op){const g=new THREE.BufferGeometry(),a=new Float32Array(n*3),v=[];for(let i=0;i<n;i++){a.set([(R()-.5)*b[0],R()*b[1],b[2]+R()*b[3]],i*3);v.push(.15+R()*.3,R()*6)}
   g.setAttribute('position',new THREE.BufferAttribute(a,3));const p=new THREE.Points(g,new THREE.PointsMaterial({size,map,transparent:true,depthWrite:false,opacity:op,fog:false}));p.frustumCulled=false;p.userData={v,b};scene.add(p);return p}
@@ -327,6 +357,7 @@ addEventListener('pointercancel',()=>drag=null);
 addEventListener('pointerup',e=>{const d=drag;drag=null;if(!d||Math.hypot(e.clientX-d[0],e.clientY-d[1])>12)return;
   ptr.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);ray.setFromCamera(ptr,cam);
   const h=ray.intersectObjects(men.map(s=>s.hit))[0];if(h)return cheer(h.object.userData.man);
+  const n=ray.intersectObjects(orns.map(o=>o.bob),true)[0];if(n){const o=n.object.userData.orn;o.joy=1;chime();return toast('Made by '+o.rec.name)}
   const k=kids.find(k=>ray.intersectObject(k,true)[0]);if(k){k.userData.joy=1;bells(4);return}
   const p=ray.intersectObject(ground)[0];if(p&&p.point.z>-3.6&&p.point.z<3){ // call them over
     const {x,z}=p.point;puff(x,.1,z,16);plop();men.forEach((s,i)=>{const a=i*2.4,q=.45+Math.sqrt(i)*.42;s.tx=Math.max(-bx,Math.min(bx,x+Math.cos(a)*q));s.tz=Math.max(-2.2,Math.min(1.3,z+Math.sin(a)*q));s.wait=R()*.4;s.hurry=2.2})}
@@ -370,6 +401,7 @@ function pose(){
   sLight.intensity=3.4*pulse*(busy?1.8:1);bLight.intensity=2.2*pulse;floorGlow.material.opacity=.45*pulse;lump.scale.setScalar(.75+.25*Math.sin(t*.35)**2);
   kids.forEach((k,i)=>{const u=k.userData;u.joy=Math.max(0,u.joy-.008);u.up.position.y=Math.sin(t*1.6+i*2)*.006+Math.abs(Math.sin(u.joy*14))*.16*Math.min(1,u.joy*2);u.up.rotation.x=.12;u.h.rotation.z=(i?-1:1)*(.12+Math.sin(t*.5+i)*.05);u.h.rotation.x=.18-u.joy*.3;
     u.arms.forEach((a,j)=>a.rotation.x=u.joy>0?-1.3*Math.min(1,u.joy*3)+.2:(i?.15:.3)+Math.max(0,Math.sin(t*2.6+j*PI+i))*.25)});
+  orns.forEach((o,i)=>{o.pop=Math.min(1,o.pop+.02);o.joy=Math.max(0,o.joy-.008);o.g.scale.setScalar(Math.max(.001,1-Math.pow(1-o.pop,3))*(1+o.joy*.6));o.bob.rotation.z=Math.sin(t*1.5+i)*.06+Math.sin(o.joy*24)*.35*o.joy;o.halo.material.opacity=.22+o.joy*.5});
   sprouts.forEach((g,i)=>{g.rotation.z=Math.sin(t*1.3+i*1.7)*.07;g.scale.y=1+Math.max(0,Math.sin(t*.6+i*2.1))*.18});
   bulbs.forEach((b,i)=>b.color.copy(bulbHue[i]).multiplyScalar(.9+1.1*Math.max(0,Math.sin(t*2+i*PI/2))));
   if(sleigh.visible){const f=sleighT/15,w=5+cam.aspect*9;sleigh.position.set(-w-5+f*(2*w+7),4.7+Math.sin(f*PI)*.8,-22);sleigh.rotation.z=Math.cos(f*PI)*.12;sleigh.children.forEach(d=>{if(d.userData.i!==undefined)d.position.y=Math.sin(t*7+d.userData.i)*.09})}
@@ -379,19 +411,20 @@ function pose(){
 function frame(){const dt=Math.min(clock.getDelta(),.05);t+=reduce?dt*.4:dt;step(dt);pose();renderer.render(scene,cam);if(!$('scanSheet').hidden)drawPreview();requestAnimationFrame(frame)}
 
 /* ---------- Dress sheet: live 3D preview ---------- */
-let pr=null,ps,pc,pm=null,draft=null;
+let pr=null,ps,pc,pm=null,draft=null,mode='snow';
 function preview(){
   if(!pr){pr=new THREE.WebGLRenderer({antialias:true,alpha:true});setup(pr);$('pv').append(pr.domElement);ps=new THREE.Scene();ps.add(new THREE.HemisphereLight(0x8fa6ff,0x33448c,.9));pc=new THREE.PerspectiveCamera(30,1,.1,10)}
   if(pm){ps.remove(pm.g);pm.map.dispose();pm.m.dispose()}
-  pm=buildSnowman(draft);pm.pool.visible=false;ps.add(pm.g);
+  pm=mode==='orn'?buildOrn(draft):buildSnowman(draft);pm.pool.visible=false;if(mode==='orn'){pm.g.scale.setScalar(2.6);pm.g.position.y=.95}ps.add(pm.g);
 }
+const sendText=()=>mode==='orn'?'Hang it on a tree':'Send to the farm';
 function drawPreview(){const w=$('pv').clientWidth,h=$('pv').clientHeight;if(!pm||!w||!h)return;if(pr.w!==w||pr.h!==h){pr.setSize(w,h);pr.w=w;pr.h=h;pc.aspect=w/h;pc.updateProjectionMatrix()}
   pc.position.set(0,.75,Math.max(2.55,2/pc.aspect));pc.lookAt(0,.56,0);pm.bob.rotation.y=Math.sin(t*1.1)*.5;pr.render(ps,pc)}
 $('hats').innerHTML=HATS.map(([k,n])=>`<button class="chip" data-hat="${k}">${n}</button>`).join('');
 const press=()=>{document.querySelectorAll('[data-hat]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.hat===draft.hat));$('faceBtn').setAttribute('aria-pressed',draft.face)};
 $('hats').onclick=e=>{const k=e.target.dataset.hat;if(k){draft.hat=k;press();preview()}};
 $('faceBtn').onclick=()=>{draft.face=!draft.face;press();preview()};
-function openDress(src,photo){draft={name:'',src,hat:'santa',face:true};$('photoTools').hidden=$('cropC').hidden=!photo;$('nameIn').value='';$('scanSheet').hidden=false;press();if(photo){drawCrop();bake()}else preview()}
+function openDress(src,photo){const orn=mode==='orn';draft={name:'',src,hat:orn?'none':'santa',face:!orn};$('hats').hidden=$('faceRow').hidden=orn;$('st').textContent=orn?'Your ornament':'Dress your snowman';$('nameLb').textContent=orn?'Who made it?':"Snowman's name";$('nameIn').placeholder=orn?'Your name':'Sir Melts-a-Lot';$('plant').textContent=sendText();$('photoTools').hidden=$('cropC').hidden=!photo;$('nameIn').value='';$('scanSheet').hidden=false;press();if(photo){drawCrop();bake()}else preview()}
 
 /* ---------- Photo: whiten the paper, find the drawing, adjustable box ---------- */
 let work=null,box4=null; // box4 = [x0,y0,x1,y1] in photo pixels
@@ -419,7 +452,8 @@ async function readPhoto(file){
   box4=(x1-x0>w*.12&&y1-y0>h*.12)?[x0,y0,x1,y1]:[w*.1,h*.1,w*.9,h*.9];
   closeAll();openDress('',true);
 }
-function bake(){const o=mk(TW,TH),g=o.getContext('2d'),[a,b,c,d]=box4;g.fillStyle='#fff';g.fillRect(0,0,TW,TH);g.drawImage(work,a,b,c-a,d-b,0,0,TW,TH);draft.src=o.toDataURL('image/jpeg',.85);preview()}
+const paper=()=>mode==='orn'?mk(320,320):mk(TW,TH);
+function bake(){const o=paper(),g=o.getContext('2d'),[a,b,c,d]=box4;g.fillStyle='#fff';g.fillRect(0,0,o.width,o.height);g.drawImage(work,a,b,c-a,d-b,0,0,o.width,o.height);draft.src=o.toDataURL('image/jpeg',.85);preview()}
 function drawCrop(){const c=$('cropC');c.width=work.width;c.height=work.height;const g=c.getContext('2d'),[a,b,x,y]=box4,u=Math.max(c.width,c.height)/100;g.drawImage(work,0,0);
   g.fillStyle='rgba(12,24,64,.5)';g.beginPath();g.rect(0,0,c.width,c.height);g.rect(a,b,x-a,y-b);g.fill('evenodd');g.strokeStyle='#ffb400';g.lineWidth=u;g.strokeRect(a,b,x-a,y-b);
   g.fillStyle='#ffb400';[[a,b],[x,b],[a,y],[x,y]].forEach(([q,r])=>{g.beginPath();g.arc(q,r,u*3.4,0,7);g.fill()})}
@@ -433,18 +467,23 @@ $('cropC').onpointerup=$('cropC').onpointercancel=()=>{if(grab){grab=null;bake()
 $('rot').onclick=()=>{const w=work.width,h=work.height,c=mk(h,w),g=c.getContext('2d');g.translate(h,0);g.rotate(PI/2);g.drawImage(work,0,0);work=c;const[a,b,x,y]=box4;box4=[h-y,a,h-b,x];drawCrop();bake()};
 $('file').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)readPhoto(f)};
 $('plant').onclick=async()=>{
-  const b=$('plant');wakeAudio();draft.name=$('nameIn').value.trim()||'Mystery Snowman';
+  const b=$('plant');wakeAudio();const orn=mode==='orn';draft.name=$('nameIn').value.trim()||(orn?'a mystery elf':'Mystery Snowman');
+  if(orn&&!LIVE){addOrn({...draft},true);closeAll();return toast('Your ornament is on this device only.')}
   if(!LIVE){if(men.length>=MAX)return toast('The farm holds '+MAX+' snowmen. ');if(men.some(s=>s.grow<1))return toast('One is still growing. Try again in a second.');addMan({...draft},true);grow();closeAll();save();return toast(draft.name+' is growing on this device only.')}
   b.disabled=true;b.textContent='Sending…';const rec={...draft};
-  try{await NB.snowman(rec);closeAll();toast(rec.name+' is on the way to the farm!')}
+  try{await NB.snowman(rec,orn?NB.ORN:NB.SNOW);closeAll();toast(orn?'Your ornament is on its way to the trees!':rec.name+' is on the way to the farm!')}
   catch(e){toast(e.code==='wait'?'One at a time! Try again in '+e.s+' seconds.':e.code==='slow'?'The internet is slow. Keep this page open and it will send when it can.':"It didn't send. Check your internet and try again.")}
-  b.disabled=false;b.textContent='Send to the farm';
+  b.disabled=false;b.textContent=sendText();
 };
 $('nameIn').onkeydown=e=>{if(e.key==='Enter')$('plant').click()};
 
 /* ---------- Draw on screen ---------- */
-{const pad=$('pad'),g=pad.getContext('2d'),W=480,H=704;let col='#e8322f',sz=20,er=false,on=false,lx,ly,used=false;
-  const gd=$('guide').getContext('2d');outline(gd,W,H);gd.setLineDash([12,10]);gd.lineWidth=4;gd.strokeStyle='#9fb0dc';gd.stroke();
+let openPad;
+{const pad=$('pad'),g=pad.getContext('2d'),W=480;let H=704,col='#e8322f',sz=20,er=false,on=false,lx,ly,used=false;
+  const gd=$('guide').getContext('2d'),wrap=$('padWrap');
+  openPad=()=>{const orn=mode==='orn';H=orn?480:704;pad.height=$('guide').height=H;used=false; // resizing also clears both
+    wrap.style.aspectRatio=W+'/'+H;wrap.style.height=orn?'min(330px,42vh)':'';$('dt').textContent=orn?'Color your ornament':'Color your snowman';
+    if(orn){gd.beginPath();gd.arc(W/2,H/2,W/2-8,0,7)}else outline(gd,W,H);gd.setLineDash([12,10]);gd.lineWidth=4;gd.strokeStyle='#9fb0dc';gd.stroke();closeAll();$('drawSheet').hidden=false};
   const cs=['#e8322f','#ff8a2b','#ffd21e','#2fae5a','#1fb5c9','#2b6fff','#8a3bff','#ff6fb5','#7a4a22','#1b1b1b'];
   const names=['Red','Orange','Yellow','Green','Teal','Blue','Purple','Pink','Brown','Black'];
   $('sw').innerHTML=cs.map((c,i)=>`<button style="background:${c}" data-c="${c}" aria-label="${names[i]}" aria-pressed="${!i}"></button>`).join('');
@@ -457,7 +496,7 @@ $('nameIn').onkeydown=e=>{if(e.key==='Enter')$('plant').click()};
   pad.onpointerdown=e=>{on=true;pad.setPointerCapture(e.pointerId);[lx,ly]=pt(e);line(lx,ly,lx+.1,ly)};
   pad.onpointermove=e=>{if(!on)return;const[x,y]=pt(e);line(lx,ly,x,y);lx=x;ly=y};
   pad.onpointerup=pad.onpointercancel=()=>on=false;
-  $('drawDone').onclick=()=>{if(!used)return toast('Color something first.');const o=mk(TW,TH),q=o.getContext('2d');q.fillStyle='#fff';q.fillRect(0,0,TW,TH);q.drawImage(pad,0,0,TW,TH);closeAll();g.clearRect(0,0,W,H);used=false;openDress(o.toDataURL('image/jpeg',.85),false)};
+  $('drawDone').onclick=()=>{if(!used)return toast('Color something first.');const o=paper(),q=o.getContext('2d');q.fillStyle='#fff';q.fillRect(0,0,o.width,o.height);q.drawImage(pad,0,0,o.width,o.height);closeAll();g.clearRect(0,0,W,H);used=false;openDress(o.toDataURL('image/jpeg',.85),false)};
 }
 
 /* ---------- List, sheets, sound, full screen ---------- */
@@ -465,6 +504,9 @@ function list(){const ul=$('list');ul.textContent='';if(!men.length){const li=do
   men.forEach(s=>{const li=document.createElement('li'),c=mk(90,132),g=c.getContext('2d'),n=document.createElement('b'),b=document.createElement('button');outline(g,90,132);g.clip();g.drawImage(s.map.image,0,0,90,132);
     n.textContent=s.rec.name;if(s.rec.sample){const q=document.createElement('small');q.textContent=' (sample)';n.append(q)}
     b.className='chip';b.textContent='Remove';b.onclick=()=>{if(b.classList.contains('armed')){if(s.rec.key)NB.log(NB.SCORE,{k:'hide',id:s.rec.key}).catch(()=>toast("Couldn't remove it. Check your internet."));else{removeMan(s);list()}}else{b.classList.add('armed');b.textContent='Tap to confirm';setTimeout(()=>{b.classList.remove('armed');b.textContent='Remove'},3000)}};
+    li.append(c,n,b);ul.append(li)});
+  orns.forEach(o=>{const li=document.createElement('li'),c=mk(90,90),g=c.getContext('2d'),n=document.createElement('b'),b=document.createElement('button');c.style.height='45px';g.arc(45,45,44,0,7);g.clip();g.drawImage(o.map.image,0,0,90,90);n.textContent='Ornament by '+o.rec.name;
+    b.className='chip';b.textContent='Remove';b.onclick=()=>{if(!b.classList.contains('armed')){b.classList.add('armed');b.textContent='Tap to confirm';setTimeout(()=>{b.classList.remove('armed');b.textContent='Remove'},3000)}else if(o.rec.key)NB.log(NB.SCORE,{k:'hide',id:o.rec.key}).catch(()=>toast("Couldn't remove it. Check your internet."));else{removeOrn(o);list()}};
     li.append(c,n,b);ul.append(li)})}
 const closeAll=()=>document.querySelectorAll('.sheet').forEach(s=>s.hidden=true);
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=closeAll);
@@ -478,20 +520,24 @@ $('fs').onclick=async()=>{const r=document.documentElement;try{if(full())await(d
 /* ---------- Everyone's snowmen, live ---------- */
 const queue=[],hidden=new Set();let booted=false;
 const clean=(key,v)=>typeof v.img==='string'&&v.img.startsWith('data:image/jpeg;base64,')?{key,src:v.img,name:String(v.name||'Mystery Snowman').slice(0,18),hat:HATS.some(h=>h[0]===v.hat)?v.hat:'santa',face:v.face!==false}:null;
-const gone=k=>{const i=queue.findIndex(r=>r.key===k);if(i>=0)queue.splice(i,1);const s=men.find(s=>s.rec.key===k);if(s){removeMan(s);if(!$('listSheet').hidden)list()}};
+const gone=k=>{const o=orns.find(o=>o.rec.key===k);if(o){removeOrn(o);if(!$('listSheet').hidden)list()}const i=queue.findIndex(r=>r.key===k);if(i>=0)queue.splice(i,1);const s=men.find(s=>s.rec.key===k);if(s){removeMan(s);if(!$('listSheet').hidden)list()}};
 const makeRoom=()=>{const x=men.find(s=>s.rec.sample);if(x&&men.length>3)removeMan(x);else if(men.length>=MAX)removeMan(men[0])}; // samples leave first, then the oldest
 if(LIVE){
   SAMPLES.forEach(r=>addMan(r,false));
   NB.watch(NB.SCORE,(k,v)=>{if(v.k==='hide'&&typeof v.id==='string'){hidden.add(v.id);gone(v.id)}});
   NB.watch(NB.SNOW,(k,v)=>{const r=clean(k,v);if(r&&!hidden.has(k))queue.push(r)},gone)
     .then(()=>{queue.splice(0).slice(-MAX).filter(r=>!hidden.has(r.key)).forEach(r=>{addMan(r,false);makeRoom()});booted=true});
+  let hung=false;const first=[];
+  NB.watch(NB.ORN,(k,v)=>{const r=clean(k,v);if(!r||hidden.has(k))return;if(!hung)return first.push(r);addOrn(r,true);toast('New ornament by '+r.name+'!')},gone)
+    .then(()=>{hung=true;first.filter(r=>!hidden.has(r.key)).slice(-SLOTS.length).forEach(r=>addOrn(r,false))});
   setInterval(()=>{if(!booted||!queue.length||men.some(s=>s.grow<1)||document.querySelector('.sheet:not([hidden])'))return;makeRoom();const r=queue.shift();addMan(r,true);grow();toast(r.name+' is growing!')},700);
   let was=null;NB.status(on=>{if(was&&!on)toast('Lost the internet. Trying to reconnect.');was=on});
 }else{let saved=null;try{saved=JSON.parse(localStorage.getItem(KEY))}catch(e){}(Array.isArray(saved)?saved:SAMPLES).forEach(r=>addMan(r,false));toast("Couldn't reach the shared farm. Snowmen will stay on this device.")}
 try{const q=qrcode(0,'M');q.addData(location.origin+'/nochebuena/farm/#send');q.make();$('qrImg').src=q.createDataURL(6,2)}catch(e){$('qr').hidden=true}
-$('sendDraw').onclick=()=>{closeAll();$('drawSheet').hidden=false};
+$('sendDraw').onclick=$('ornDraw').onclick=()=>openPad();
+const openOrn=()=>{mode='orn';closeAll();$('ornSheet').hidden=false};$('toOrn').onclick=openOrn;
 // add #manage to the address to remove a snowman
-const route=()=>{if(location.hash==='#send'){closeAll();$('sendSheet').hidden=false}else if(location.hash==='#manage'){closeAll();list();$('listSheet').hidden=false}};addEventListener('hashchange',route);route();
+const route=()=>{if(location.hash==='#ornament')openOrn();else if(location.hash==='#send'){mode='snow';closeAll();$('sendSheet').hidden=false}else if(location.hash==='#manage'){closeAll();list();$('listSheet').hidden=false}};addEventListener('hashchange',route);route();
 frame();
 }
 </script>
