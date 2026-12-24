@@ -4,7 +4,7 @@
    an append-only list: a point, a new player or "hide this snowman" is each one more entry.
    (The rules require every entry to carry a small jpeg `img`; score entries send an empty one.) */
 window.NB = (() => {
-  const SNOW = 'nochebuena2026snow', SCORE = 'nochebuena2026score', GAP = 20000, BLANK = 'data:image/jpeg,';
+  const SNOW = 'nochebuena2026snow', SCORE = 'nochebuena2026score', ORN = 'nochebuena2026orn', GAP = 20000, BLANK = 'data:image/jpeg,';
   const cfg = {
     apiKey: 'AIzaSyDidjOEalJT4vZtzJ63pCli-MujuPMo6cs', authDomain: 'draw-584b0.firebaseapp.com',
     databaseURL: 'https://draw-584b0-default-rtdb.firebaseio.com', projectId: 'draw-584b0',
@@ -28,7 +28,7 @@ window.NB = (() => {
   const late = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no({ code: 'slow' }), ms))]);
   let last = 0; try { last = +localStorage.getItem('nb-last') || 0; } catch (e) {}
   return {
-    live: true, SNOW, SCORE,
+    live: true, SNOW, SCORE, ORN,
     status: fn => db.ref('.info/connected').on('value', s => fn(s.val() === true)),
     watch(id, add, drop) {
       const r = db.ref(`events/${id}/sharks`);
@@ -39,13 +39,13 @@ window.NB = (() => {
       return new Promise(ok => r.once('value', () => ok(), () => ok()));
     },
     log: (id, entry) => late(open(id).then(me => db.ref(`events/${id}/sharks`).push().set({ img: BLANK, by: me, t: TS, ...entry })), 12000),
-    async snowman(rec) {
+    async snowman(rec, id = SNOW) {  // also sends ornaments, to their own list
       const wait = GAP - (Date.now() - last);
       if (wait > 0) throw { code: 'wait', s: Math.ceil(wait / 1000) };
-      const me = await late(open(SNOW), 12000), key = db.ref().push().key;
+      const me = await late(open(id), 12000), key = db.ref().push().key;
       await late(db.ref().update({
-        [`events/${SNOW}/sharks/${key}`]: { img: rec.src, by: me, t: TS, name: rec.name, hat: rec.hat, face: rec.face },
-        [`events/${SNOW}/last/${me}`]: TS
+        [`events/${id}/sharks/${key}`]: { img: rec.src, by: me, t: TS, name: rec.name, hat: rec.hat, face: rec.face },
+        [`events/${id}/last/${me}`]: TS
       }), 20000);
       last = Date.now(); try { localStorage.setItem('nb-last', last); } catch (e) {}
       return key;
