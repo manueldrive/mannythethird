@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Crayon Snowman Farm</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800&display=swap">
+<style>
+/* One night palette in both themes: blue snow, lamp-yellow glow, barn red for the main action. */
+:root{--night:#13255a;--deep:#0c1840;--snow:#f3f6ff;--lamp:#ffe2a0;--barn:#d63a32;--glass:rgba(12,24,64,.78);--line:rgba(243,246,255,.24);
+ --display:"Lilita One","Arial Rounded MT Bold","Trebuchet MS",sans-serif;--body:"Nunito",ui-rounded,system-ui,sans-serif;color-scheme:dark;
+ --l:max(16px,env(safe-area-inset-left,0px));--r:max(16px,env(safe-area-inset-right,0px));--t:env(safe-area-inset-top,0px);--b:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{margin:0;height:100%}
+body{background:var(--night);color:var(--snow);font:600 16px/1.4 var(--body);overflow:hidden}
+button,input{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#stage{position:fixed;inset:0}#stage canvas{display:block;touch-action:none}
+#shade{position:fixed;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(8,16,48,.5),transparent 32%,transparent 72%,rgba(8,16,48,.55))}
+#labels{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+#labels span{position:absolute;left:0;top:0;background:var(--snow);color:var(--deep);font-weight:800;font-size:16px;padding:4px 12px;border-radius:99px;white-space:nowrap;opacity:0;transition:opacity .3s}
+.chrome{transition:opacity .5s}.idle .chrome{opacity:0;pointer-events:none}
+header{position:fixed;top:calc(12px + var(--t));left:var(--l);right:var(--r);display:flex;align-items:center;gap:10px;pointer-events:none}
+header>*{pointer-events:auto}
+h1,h2{margin:0;font-family:var(--display);font-weight:400;line-height:1.05}
+h1{font-size:clamp(22px,4.4vw,34px);text-shadow:0 2px 0 var(--deep);margin-right:auto}
+.btn{min-height:46px;padding:10px 18px;border-radius:99px;border:2px solid var(--line);background:var(--glass);font-weight:800;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn:hover{border-color:var(--snow)}
+.btn.go{background:var(--barn);border-color:var(--barn);color:#fff}
+.btn.round{width:46px;padding:0;flex:none}
+.btn svg{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round}
+:focus-visible,#file:focus-visible+.btn{outline:3px solid var(--lamp);outline-offset:2px}
+#how{position:fixed;left:var(--l);top:calc(72px + var(--t));width:min(290px,calc(100% - 32px));background:var(--glass);border-radius:16px;padding:12px 14px;font-size:15px}
+#how div{display:flex;justify-content:space-between;align-items:center}#how h2{font-size:18px}
+#how ol{margin:4px 0 0;padding-left:20px}
+#howX{width:44px;height:44px;margin:-8px -10px -8px 0;border:0;background:none;font-size:24px;cursor:pointer}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;flex-wrap:wrap;justify-content:center;gap:10px;padding:10px var(--r) calc(16px + var(--b)) var(--l);pointer-events:none}
+nav>*{pointer-events:auto}
+@media(max-width:560px){nav{gap:8px}nav .btn{padding:10px 14px}nav .go{flex:1 0 100%}nav button{flex:1;white-space:nowrap}nav button svg{display:none}}
+#file{position:absolute;width:1px;height:1px;opacity:0}
+#toast{position:fixed;left:50%;top:calc(74px + var(--t));transform:translateX(-50%);background:var(--snow);color:var(--deep);font-weight:800;padding:10px 18px;border-radius:99px;z-index:30;text-align:center;max-width:calc(100% - 32px)}
+</style>
+<div id="stage"></div><div id="shade"></div><div id="labels" aria-hidden="true"></div>
+<header class="chrome">
+  <a class="btn" href="/nochebuena/">← Noche Buena</a><h1>Crayon Snowman Farm</h1>
+  <button class="btn round" id="snd" aria-label="Sound" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18V6L7.500 9.500z"/><path id="sndOn" d="M15.500 9a4 4 0 010 6M18 6.500a8 8 0 010 11"/><path id="sndOff" d="M16 9.500l5 5M21 9.500l-5 5" hidden/></svg></button>
+  <button class="btn round" id="fs" aria-label="Full screen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+</header>
+<aside id="how" class="chrome">
+  <div><h2>Grow a snowman</h2><button id="howX" aria-label="Hide instructions">×</button></div>
+  <ol><li>Color a big snowman on paper.</li><li>Tap <b>Scan a snowman</b> and take its photo.</li><li>Pick a hat and plant it in the snow.</li></ol>
+</aside>
+<nav class="chrome">
+  <input type="file" id="file" accept="image/*">
+  <label for="file" class="btn go"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.500"/></svg>Scan a snowman</label>
+  <button class="btn" id="drawBtn"><svg viewBox="0 0 24 24"><path d="M4 20l4-1L19 8l-3-3L5 16z"/></svg>Draw on screen</button>
+  <button class="btn" id="listBtn">My snowmen <span id="count"></span></button>
+</nav>
+
+<style>
+.sheet{position:fixed;inset:0;z-index:20;display:flex;align-items:flex-end;justify-content:center;background:rgba(6,12,36,.6)}
+.panel{width:min(660px,100%);max-height:94%;overflow:auto;background:#1b2f74;border-radius:24px 24px 0 0;padding:18px var(--r) calc(18px + var(--b)) var(--l);display:grid;gap:14px}
+@media(min-width:700px){.sheet{align-items:center}.panel{border-radius:24px}}
+.panel h2{font-size:26px}
+.panel p{margin:0;font-size:15px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.end{justify-content:flex-end;position:sticky;bottom:calc(-18px - var(--b));background:#1b2f74;padding:8px 0;z-index:1}
+.two{display:flex;gap:12px;justify-content:center;height:min(300px,38vh)}
+.two>*{border-radius:16px;min-width:0}
+#cropC{height:100%;width:auto;max-width:56%;object-fit:contain;touch-action:none;cursor:move}
+#pv{height:100%;width:42%;background:var(--night);overflow:hidden}
+.chip{min-height:44px;padding:8px 15px;border-radius:99px;border:2px solid var(--line);background:none;font-weight:800;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--snow);color:var(--deep);border-color:var(--snow)}
+.name{display:grid;gap:6px;font-weight:800}
+.name input{min-height:48px;font-size:18px;padding:8px 14px;border-radius:12px;border:2px solid var(--line);background:var(--deep);width:100%}
+#padWrap{position:relative;margin:auto;height:min(430px,48vh);aspect-ratio:480/704;background:#fff;border-radius:14px;overflow:hidden}
+#padWrap canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+#sw{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+#sw button{width:44px;height:44px;border-radius:50%;border:4px solid #1b2f74;cursor:pointer;box-shadow:0 0 0 2px var(--line)}
+#sw button[aria-pressed=true]{box-shadow:0 0 0 4px var(--snow)}
+#list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+#list li{display:flex;align-items:center;gap:12px;background:var(--glass);border-radius:14px;padding:8px 12px}
+#list canvas{height:66px;width:45px}#list b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}#list small{font-size:13px;font-weight:600;opacity:.8}
+.armed{background:var(--barn);border-color:var(--barn)}
+</style>
+<div class="sheet" id="scanSheet" hidden><div class="panel" role="dialog" aria-modal="true" aria-labelledby="st">
+  <h2 id="st">Dress your snowman</h2>
+  <div class="two"><canvas id="cropC"></canvas><div id="pv"></div></div>
+  <div class="row" id="photoTools"><p style="flex:1 1 220px">Drag the yellow box so it hugs the snowman.</p><button class="chip" id="rot">Rotate photo</button></div>
+  <div class="row" id="hats" role="group" aria-label="Hat"></div>
+  <div class="row"><button class="chip" id="faceBtn" aria-pressed="true">Add coal eyes and carrot nose</button></div>
+  <label class="name">Snowman's name<input id="nameIn" maxlength="18" placeholder="Sir Melts-a-Lot" autocomplete="off"></label>
+  <div class="row end"><button class="btn" data-close>Cancel</button><button class="btn go" id="plant">Send to the farm</button></div>
+</div></div>
+<div class="sheet" id="drawSheet" hidden><div class="panel" role="dialog" aria-modal="true" aria-labelledby="dt">
+  <h2 id="dt">Color your snowman</h2>
+  <div id="padWrap"><canvas id="guide" width="480" height="704"></canvas><canvas id="pad" width="480" height="704"></canvas></div>
+  <div id="sw"></div>
+  <div class="row" style="justify-content:center"><button class="chip" data-size="9">Thin</button><button class="chip" data-size="20" aria-pressed="true">Medium</button><button class="chip" data-size="46">Fat</button><button class="chip" id="eraser" aria-pressed="false">Eraser</button><button class="chip" id="clear">Clear</button></div>
+  <div class="row end"><button class="btn" data-close>Cancel</button><button class="btn go" id="drawDone">Next</button></div>
+</div></div>
+<div class="sheet" id="listSheet" hidden><div class="panel" role="dialog" aria-modal="true" aria-labelledby="lt">
+  <h2 id="lt">Snowmen on the farm</h2><ul id="list"></ul><div class="row end"><button class="btn go" data-close>Done</button></div>
+</div></div>
+<style>
+header a{text-decoration:none;color:inherit;white-space:nowrap}
+@media(max-width:700px){header h1{display:none}header a{margin-right:auto}}
+#qr{position:fixed;right:var(--r);bottom:calc(16px + var(--b));background:#fff;color:var(--deep);border-radius:16px;padding:10px;display:flex;align-items:center;gap:12px;font-weight:800;line-height:1.2}
+#qr img{width:104px;height:104px;display:block;image-rendering:pixelated}#qr span{width:112px}
+@media(max-width:1000px),(max-height:560px){#qr{display:none}}
+#sendSheet .btn{min-height:60px;font-size:19px}
+</style>
+<div id="qr"><img id="qrImg" alt="QR code to send a snowman"><span>Scan to send your snowman here</span></div>
+<div class="sheet" id="sendSheet" hidden><div class="panel" role="dialog" aria-modal="true" aria-labelledby="sst">
+  <h2 id="sst">Send a snowman to the farm</h2>
+  <p>Lay the drawing flat in good light and fit the whole snowman in the picture.</p>
+  <label for="file" class="btn go"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.500"/></svg>Take a picture</label>
+  <button class="btn" id="sendDraw">Draw on this screen instead</button>
+  <button class="btn" data-close>Just look at the farm</button>
+</div></div>
+<div id="toast" role="status" hidden></div>
+
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+<script src="/nochebuena/net.js"></script>
+<script src="/nochebuena/qrcode.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i),R=Math.random,PI=Math.PI,reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const LIVE=!!(window.NB&&NB.live),MAX=LIVE?24:20,KEY='crayon-snowmen-v1',TW=360,TH=528;   // TW:TH matches the snowman's own box, SW:SH
+const SW=.6,SH=.88;
+let toastT;const toast=m=>{const t=$('toast');t.textContent=m;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,3400)};
+const mk=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
+
+/* ---------- Renderer, sky, light (from the Glowing snowman scene) ---------- */
+const renderer=new THREE.WebGLRenderer({antialias:true});
+const setup=r=>{r.setPixelRatio(Math.min(devicePixelRatio,2));r.outputEncoding=THREE.sRGBEncoding;r.toneMapping=THREE.ACESFilmicToneMapping;r.toneMappingExposure=1.05};
+setup(renderer);$('stage').append(renderer.domElement);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x1a2f78);scene.fog=new THREE.FogExp2(0x1a2f78,.032);
+const cam=new THREE.PerspectiveCamera(36,1,.05,100);
+const tex=(sz,fn)=>{const c=mk(sz,sz);fn(c.getContext('2d'),sz);return new THREE.CanvasTexture(c)};
+const radial=stops=>tex(128,(g,s)=>{const r=g.createRadialGradient(s/2,s/2,0,s/2,s/2,s/2);stops.forEach(([o,c])=>r.addColorStop(o,c));g.fillStyle=r;g.fillRect(0,0,s,s)});
+const flake=radial([[0,'rgba(255,255,255,1)'],[.3,'rgba(255,255,255,.9)'],[1,'rgba(255,255,255,0)']]);
+const bokeh=radial([[0,'rgba(255,255,255,.5)'],[.6,'rgba(255,255,255,.35)'],[.8,'rgba(255,255,255,.12)'],[1,'rgba(255,255,255,0)']]);
+const glow=radial([[0,'rgba(255,248,210,1)'],[.18,'rgba(255,230,160,.65)'],[.5,'rgba(255,200,120,.18)'],[1,'rgba(255,180,100,0)']]);
+const noise=(base,sp)=>tex(256,(g,s)=>{g.fillStyle=base;g.fillRect(0,0,s,s);for(let i=0;i<5000;i++){g.fillStyle=`rgba(${R()>.5?'255,255,255':'0,0,30'},${R()*sp})`;const r=R()*2.5+.5;g.fillRect(R()*s,R()*s,r,r)}});
+const groundTex=noise('#fff8e6',.35);groundTex.wrapS=groundTex.wrapT=THREE.RepeatWrapping;groundTex.repeat.set(70,70);
+const coatTex=noise('#27345c',.25);
+scene.add(new THREE.HemisphereLight(0x6f8cf5,0x1b2a6a,.75));
+const moonL=new THREE.DirectionalLight(0x9ab6ff,.35);moonL.position.set(-3,6,4);scene.add(moonL);
+const sLight=new THREE.PointLight(0xffb860,6,6,1.5);scene.add(sLight);
+
+const std=(color,o={})=>{const m=new THREE.MeshStandardMaterial({color,roughness:1,...o});m.color.convertSRGBToLinear();m.emissive.convertSRGBToLinear();return m};
+const add=(p,geo,mat,x=0,y=0,z=0,rx=0,ry=0,rz=0)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.rotation.set(rx,ry,rz);p.add(m);return m};
+const box=(a,b,c)=>new THREE.BoxGeometry(a,b,c),sph=(r,a=16,b=12)=>new THREE.SphereGeometry(r,a,b),cyl=(a,b,h,n=10)=>new THREE.CylinderGeometry(a,b,h,n),cone=(r,h,n=16)=>new THREE.ConeGeometry(r,h,n),tor=(r,t)=>new THREE.TorusGeometry(r,t,10,28);
+
+/* ---------- Farm ---------- */
+const hgt=(x,z)=>.035*Math.sin(x*1.3)*Math.cos(z*1.1)+.015*Math.sin(x*3+z*2)+Math.max(0,-z-6)*.09+Math.max(0,Math.abs(x)-6)*.06;
+const gg=new THREE.PlaneGeometry(60,60,200,200);gg.rotateX(-PI/2);
+{const p=gg.attributes.position;for(let i=0;i<p.count;i++)p.setY(i,hgt(p.getX(i),p.getZ(i))+(R()-.5)*.015);gg.computeVertexNormals()}
+const ground=new THREE.Mesh(gg,new THREE.MeshLambertMaterial({color:0x3450b4,map:groundTex}));scene.add(ground);
+const bulbs=[0xff4a3d,0xffd24a,0x4ee07c,0x5cb8ff].map(c=>new THREE.MeshBasicMaterial({color:new THREE.Color(c).convertSRGBToLinear(),fog:false})),bulbHue=bulbs.map(b=>b.color.clone()),bulbG=sph(.035,8,6);
+let bi=0;const bulb=(p,x,y,z,s=1)=>add(p,bulbG,bulbs[bi++%4],x,y,z).scale.setScalar(s);
+const snowM=std(0xdfe6ff,{emissive:0x5068c0,emissiveIntensity:.35}),wood=std(0x6a4632),red=std(0xb3261e,{emissive:0x5a0d08,emissiveIntensity:.5}),trim=std(0xf1ead8,{emissive:0x55503f,emissiveIntensity:.4}),lit=new THREE.MeshBasicMaterial({color:0xffd98a});
+{ // barn
+  const b=new THREE.Group();b.position.set(2.7,-.05,-5.6);b.rotation.y=-.32;scene.add(b);
+  const s=new THREE.Shape();[[-1.3,0],[1.3,0],[1.3,1.35],[.85,2],[0,2.45],[-.85,2],[-1.3,1.35]].forEach(([x,y],i)=>i?s.lineTo(x,y):s.moveTo(x,y));
+  add(b,new THREE.ExtrudeGeometry(s,{depth:2.4,bevelEnabled:false}),red,0,0,-2.4);
+  [[-1.09,1.69,.86],[-.43,2.24,.49],[.43,2.24,-.49],[1.09,1.69,-.86]].forEach(([x,y,a],i)=>add(b,box(i%3?1.02:.86,.13,2.7),snowM,x,y+.04,-1.18,0,0,a));
+  add(b,box(1.06,1.1,.04),trim,0,.55,.02);add(b,box(.94,1.02,.05),red,0,.52,.03);
+  add(b,box(.08,1.35,.03),trim,0,.52,.06,0,0,.74);add(b,box(.08,1.35,.03),trim,0,.52,.06,0,0,-.74);
+  add(b,box(.52,.52,.04),trim,0,1.72,.02);add(b,box(.42,.42,.05),lit,0,1.72,.03);add(b,box(.04,.42,.06),trim,0,1.72,.03);add(b,box(.42,.04,.06),trim,0,1.72,.03);
+  [-.95,.95].forEach(x=>{add(b,box(.36,.42,.04),trim,x,.85,.02);add(b,box(.27,.33,.05),lit,x,.85,.03)});
+  const L=[[-1.36,1.38],[-.88,2.05],[0,2.52],[.88,2.05],[1.36,1.38]];
+  for(let i=0;i<4;i++)for(let k=0;k<5;k++){const f=k/5;bulb(b,L[i][0]+(L[i+1][0]-L[i][0])*f,L[i][1]+(L[i+1][1]-L[i][1])*f-Math.sin(f*PI)*.05,.2,1.35)}
+  add(b,cyl(.55,.55,2.5,20),std(0x8d97b8),1.95,1.25,-1.3);add(b,sph(.57,20,10),snowM,1.95,2.5,-1.3);
+  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:glow,blending:THREE.AdditiveBlending,transparent:true,depthWrite:false,opacity:.14}));sp.scale.set(3,3,1);sp.position.set(0,1.4,.5);b.add(sp);
+}
+{ // fence with a string of lights
+  for(let i=0;i<=15;i++){const x=-7.5+i,z=-4.1-Math.abs(x)*.02,y=hgt(x,z);if(i>=9&&i<=10)continue;
+    add(scene,box(.1,.6,.1),wood,x,y+.28,z);add(scene,sph(.085,10,6),snowM,x,y+.6,z).scale.y=.6;
+    if(i<15&&i!==8){[.2,.42].forEach(h=>add(scene,box(1,.07,.04),wood,x+.5,y+h,z+.02));for(let k=0;k<5;k++)bulb(scene,x+k/5,y+.56-Math.sin(k/5*PI)*.12,z+.08)}}
+}
+const pineM=std(0x1f5a48,{emissive:0x0a2a2a,emissiveIntensity:.6});
+[[-3.9,-5.2,1.5,1],[-5.4,-6.2,1.9,0],[-2.2,-7.4,1.7,0],[-.4,-8.4,1.5,0],[6.4,-6.6,1.9,0],[-7.4,-5,1.6,0],[7.6,-4.6,1.4,0]].forEach(([x,z,s,star])=>{
+  const p=new THREE.Group();p.position.set(x,hgt(x,z)-.05,z);p.scale.setScalar(s);scene.add(p);
+  add(p,cyl(.07,.09,.3),wood,0,.12,0);[[.55,.6,.5],[.43,.55,.85],[.3,.5,1.2]].forEach(([r,h,y])=>{add(p,cone(r,h),pineM,0,y,0);add(p,cone(r*.55,h*.5),snowM,0,y+h*.27,0)});
+  if(star){for(let i=0;i<34;i++){const f=i/34,a=i*1.9,r=.5*(1-f)+.06;bulb(p,Math.cos(a)*r,.36+f*.98,Math.sin(a)*r,.9)}add(p,new THREE.OctahedronGeometry(.11),lit,0,1.52,0)}
+});
+const hatRed=std(0xd62f2a,{emissive:0x7a0f0c,emissiveIntensity:.6}),hatWhite=std(0xffffff,{emissive:0xb9b2a0,emissiveIntensity:.5}),black=new THREE.MeshBasicMaterial({color:0x101018}),carrot=std(0xff6a2a,{emissive:0xff4310,emissiveIntensity:.5}),twig=std(0x5b3a28,{emissive:0x2a160c,emissiveIntensity:.7});
+const sprouts=[];
+[-2.7,-3.35].forEach((z,r)=>{for(let i=0;i<7;i++){ // rows of baby snowmen just poking up
+  const x=-3.6+i*.72+r*.3,g=new THREE.Group();g.position.set(x,hgt(x,z)-.03,z);scene.add(g);sprouts.push(g);
+  add(g,sph(.24,16,8),snowM).scale.set(1.2,.35,1);
+  const k=(i+r*2)%3,h=add(g,sph(.1,16,12),hatWhite,0,.1,0);
+  if(k<2){add(g,sph(.012,6,6),black,-.035,.13,.093);add(g,sph(.012,6,6),black,.035,.13,.093);add(g,cone(.017,.06,8),carrot,0,.1,.12,PI/2)}
+  if(k===0){add(g,cone(.09,.18),hatRed,0,.24,0);add(g,tor(.085,.022),hatWhite,0,.17,0,PI/2);add(g,sph(.03,8,6),hatWhite,0,.34,0)}
+  if(k===2){h.visible=false;add(g,cone(.05,.2,10),carrot,0,.14,0,PI);[-.4,0,.4].forEach(a=>add(g,cyl(.008,.012,.12,5),pineM,a*.06,.29,0,0,0,-a))}
+}});
+
+/* ---------- The two farmers and their mound ---------- */
+const HOME={x:0,z:-1.25};
+const den=new THREE.Group();den.position.set(HOME.x,hgt(HOME.x,HOME.z),HOME.z);scene.add(den);sLight.position.set(HOME.x,.6,HOME.z+.4);
+const moundM=std(0xdfe6ff,{emissive:0xffc070,emissiveIntensity:.35});
+add(den,new THREE.SphereGeometry(.7,32,16,0,PI*2,0,PI/2),moundM,0,-.02,0).scale.set(1.2,.2,.8);
+const lump=add(den,sph(.2,24,16),moundM,0,.2,0);
+const floorGlow=add(den,new THREE.PlaneGeometry(3.4,2.6),new THREE.MeshBasicMaterial({map:glow,blending:THREE.AdditiveBlending,transparent:true,depthWrite:false,opacity:.5}),0,.04,0,-PI/2);
+const skin=std(0xf09a60,{roughness:.7,emissive:0xc05020,emissiveIntensity:.45}),hairM=std(0x14141f),mitt=std(0xb5703c);
+function kid(hat,coatC,scarfC){
+  const k=new THREE.Group(),up=new THREE.Group(),coat=std(coatC,{map:coatTex,emissive:coatC,emissiveIntensity:.12}),scarfM=std(scarfC,{emissive:scarfC,emissiveIntensity:.3});k.add(up);
+  add(up,sph(.26,28,20),coat,0,.3,0).scale.set(1,1.1,1.05);add(up,sph(.2,24,16),coat,0,.5,-.04).scale.set(1.25,.7,1.1);
+  add(k,sph(.24,24,16),coat,0,.1,.06).scale.set(1.15,.55,1.2);add(k,sph(.1),std(0x2a1c18),.08,.04,.22).scale.set(1,.6,1.4);
+  add(up,new THREE.TorusGeometry(.12,.05,10,24),scarfM,0,.56,0,PI/2);
+  const h=new THREE.Group();h.position.y=.72;up.add(h);add(h,sph(.15,32,24),skin).scale.set(1,.95,.95);
+  [-.05,.05].forEach(x=>add(h,sph(.016,10,8),black,x,.01,.138).scale.z=.5);
+  const ck=new THREE.MeshBasicMaterial({color:0xff6a50,transparent:true,opacity:.55});[-.08,.08].forEach(x=>add(h,new THREE.CircleGeometry(.022,12),ck,x,-.035,.13).lookAt(x*4,-.1,1));
+  if(hat){const bm=std(scarfC,{emissive:scarfC,emissiveIntensity:.2});add(h,new THREE.SphereGeometry(.165,28,20,0,PI*2,0,PI*.55),bm,0,.025,0,-.25);add(h,tor(.148,.03),bm,0,.04,.02,PI/2-.25);add(h,sph(.045),hatWhite,0,.2,-.04)}
+  else{add(h,new THREE.SphereGeometry(.17,28,20,0,PI*2,0,PI*.6),hairM,0,.02,0,-.35);for(let i=0;i<9;i++){const a=i/9*PI*2;add(h,sph(.05,10,8),hairM,Math.cos(a)*.13,.09+R()*.04,Math.sin(a)*.11-.01)}add(h,sph(.1,16,10),hairM,0,.085,.1,.4).scale.set(1.3,.35,.5)}
+  const arm=s=>{const a=new THREE.Group();a.position.set(s*.18,.4,.05);add(a,cyl(.065,.07,.3,12),coat,0,0,.13,PI/2.2);add(a,sph(.055,14,10),mitt,0,-.06,.27);up.add(a);return a};
+  add(k,sph(.45,8,6),new THREE.MeshBasicMaterial({visible:false}),0,.45,0);
+  k.userData={up,h,arms:[arm(-1),arm(1)],joy:0};return k;
+}
+const kids=[kid(true,0x3b4a8c,0xc9503a),kid(false,0x8c3148,0xe0b23c)];
+kids[0].position.set(-.68,0,.02);kids[0].rotation.y=1.1;kids[1].position.set(.68,0,.05);kids[1].rotation.y=-1.15;den.add(...kids);
+
+/* ---------- Snowmen ---------- */
+// The drawing is projected straight onto the front, so paper position = snowman position.
+function outline(g,w,h){ // the snowman's silhouette in a w × h box; also the coloring guide
+  const k=w/SW,X=x=>(x+SW/2)*k,Y=y=>h-y*(h/SH);
+  g.beginPath();g.ellipse(X(0),Y(.68),.2*k,.2*h/SH,0,0,PI*2);g.closePath();
+  g.moveTo(X(.3),Y(.26));g.ellipse(X(0),Y(.26),.3*k,.315*h/SH,0,0,PI*2);g.closePath();
+}
+function planar(geo,sx,sy,py){const p=geo.attributes.position,u=geo.attributes.uv;for(let i=0;i<p.count;i++){const x=p.getX(i)*sx*.88,y=p.getY(i)*sy*.9+py; // sample just inside the pencil outline
+   u.setXY(i,Math.min(.995,Math.max(.005,x/SW+.5)),Math.min(.995,Math.max(.005,y/SH)))}return geo}
+const bodyG=planar(sph(.3,36,28),1,1.05,.26),headG=planar(sph(.2,36,28),1,1,.68);
+const HATS=[['santa','Santa hat'],['deer','Reindeer'],['top','Top hat'],['beanie','Beanie'],['none','No hat']];
+function putHat(g,k){
+  const h=new THREE.Group();h.position.y=.68;g.add(h);
+  if(k==='santa'){h.rotation.z=-.14;add(h,cone(.165,.3,24),hatRed,0,.27,-.02);add(h,tor(.155,.038),hatWhite,0,.13,-.02,PI/2);add(h,sph(.05),hatWhite,0,.43,-.02)}
+  if(k==='deer')[-1,1].forEach(s=>{add(h,cyl(.014,.02,.24,6),twig,s*.13,.27,0,0,0,-s*.4);add(h,cyl(.01,.014,.12,6),twig,s*.2,.3,0,0,0,-s*1.2);add(h,cyl(.01,.014,.11,6),twig,s*.12,.36,0,0,0,s*.4);add(h,sph(.05,12,8),twig,s*.2,.08,0,0,0,s*.5).scale.set(1.3,.7,.5)});
+  if(k==='top'){h.rotation.z=.12;const m=std(0x23242e,{emissive:0x14152a});add(h,cyl(.2,.2,.02,28),m,0,.16,0);add(h,cyl(.14,.125,.22,28),m,0,.27,0);add(h,cyl(.132,.13,.05,28),hatRed,0,.2,0)}
+  if(k==='beanie'){const m=std(0x2f9e6b,{emissive:0x0d4a30,emissiveIntensity:.7});add(h,new THREE.SphereGeometry(.21,28,18,0,PI*2,0,PI*.42),m,0,.01,0);add(h,tor(.198,.03),hatWhite,0,.07,0,PI/2);add(h,sph(.055),hatWhite,0,.24,0)}
+}
+const crayonRng=s=>()=>((s=Math.imul(s^s>>>15,s|1)^(s+Math.imul(s^s>>>7,s|61)))>>>0)/4294967296;
+function sampleArt(kind){
+  const c=mk(TW,TH),g=c.getContext('2d'),r=crayonRng(kind.length*977+13);g.fillStyle='#fff';g.fillRect(0,0,TW,TH);g.lineCap=g.lineJoin='round';
+  const ln=(pts,col,w)=>{g.strokeStyle=col;for(let p=0;p<3;p++){g.globalAlpha=.55;g.lineWidth=w*(.7+r()*.4);g.beginPath();pts.forEach(([x,y])=>g.lineTo(x+(r()-.5)*w*.4,y+(r()-.5)*w*.4));g.stroke()}g.globalAlpha=1};
+  const ring=(x,y,q,col,w)=>ln(Array.from({length:12},(_,i)=>[x+Math.cos(i*.6)*q,y+Math.sin(i*.6)*q]),col,w);
+  if(kind==='mint')for(let i=-4;i<12;i++)ln([[0,i*62+120],[TW/2,i*62+60],[TW,i*62]],i%2?'#e8322f':'#2fae5a',20);
+  else if(kind==='dots')for(let i=0;i<60;i++)ring(r()*TW,r()*TH,6+r()*10,['#ff5fa2','#2b8cff','#ffb71c','#8a3bff'][i%4],12);
+  else ['#e8322f','#ff8a2b','#ffc81e','#2fae5a','#2b7fff','#8a3bff'].forEach((col,b)=>{for(let k=0;k<4;k++){const y=TH*.1+b*TH*.14+k*17;ln([[0,y],[TW*.3,y+12],[TW*.6,y-8],[TW,y+6]],col,17)}});
+  return c;
+}
+const SAMPLES=[{name:'Peppermint',sample:'mint',hat:'santa',face:true},{name:'Sprinkles',sample:'dots',hat:'beanie',face:true},{name:'Rainbow Roy',sample:'bow',hat:'top',face:true}];
+function skinTex(rec,ready){
+  const c=mk(TW,TH),g=c.getContext('2d'),t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.minFilter=THREE.LinearFilter;
+  const paint=i=>{g.globalCompositeOperation='source-over';g.fillStyle='#fffaf0';g.fillRect(0,0,TW,TH);if(i){g.globalCompositeOperation='multiply';g.drawImage(i,0,0,TW,TH)}t.needsUpdate=true;ready&&ready(c)};
+  if(rec.sample)paint(sampleArt(rec.sample));else{paint();const i=new Image();i.onload=()=>paint(i);i.src=rec.src||''}
+  return t;
+}
+const hitM=new THREE.MeshBasicMaterial({visible:false}),hitG=sph(.42,10,8);
+function buildSnowman(rec){
+  const g=new THREE.Group(),bob=new THREE.Group();g.add(bob);
+  const map=skinTex(rec),m=std(0xffffff,{map,emissive:0xffffff,emissiveMap:map,emissiveIntensity:.62,fog:false});
+  add(bob,bodyG,m,0,.26,0).scale.y=1.05;add(bob,headG,m,0,.68,0);
+  if(rec.face){[-.075,.075].forEach(x=>add(bob,sph(.024,12,8),black,x,.72,.185));
+    if(rec.hat==='deer')add(bob,sph(.04),std(0xff2a20,{emissive:0xff1a10,emissiveIntensity:1.2}),0,.665,.21);else add(bob,cone(.033,.13,12),carrot,0,.665,.25,PI/2);
+    [-2,-1,0,1,2].forEach(i=>add(bob,sph(.011,8,6),black,i*.033,.6+i*i*.006,.178));
+    [.42,.3,.18].forEach(y=>add(bob,sph(.017,10,8),black,0,y,.3*Math.sqrt(1-((y-.26)/.32)**2)+.004))}
+  putHat(bob,rec.hat);
+  const arms=[-1,1].map(s=>{const a=new THREE.Group();a.position.set(s*.26,.38,.02);add(a,cyl(.01,.016,.28,6),twig,s*.12,.05,0,0,0,-s*1.15);add(a,cyl(.007,.01,.09,5),twig,s*.23,.14,0,0,0,-s*.3);add(a,cyl(.007,.01,.08,5),twig,s*.25,.08,0,0,0,-s*1.8);bob.add(a);return a});
+  const halo=new THREE.Sprite(new THREE.SpriteMaterial({map:glow,blending:THREE.AdditiveBlending,transparent:true,depthWrite:false,opacity:.2}));halo.scale.set(1.9,1.9,1);halo.position.set(0,.45,-.35);g.add(halo);
+  const pool=add(g,new THREE.PlaneGeometry(1.8,1.5),new THREE.MeshBasicMaterial({map:glow,blending:THREE.AdditiveBlending,transparent:true,depthWrite:false,opacity:.35}),0,.045,.1,-PI/2);
+  const hit=add(g,hitG,hitM,0,.45,0);hit.scale.y=1.3;
+  return {g,bob,m,map,arms,halo,pool,hit};
+}
+let men=[],bx=3;
+const spot=()=>[(R()-.5)*2*bx,-2+R()*3.2];
+function addMan(rec,planted){
+  const s={...buildSnowman(rec),rec,x:0,z:0,tx:0,tz:0,wait:R()*3,ph:R()*6,yaw:0,y:0,vy:0,spin:0,glow:0,wob:0,wave:0,grow:planted?0:1,show:planted?6:0};
+  if(planted){s.x=HOME.x;s.z=HOME.z;s.tx=(R()-.5)*1.6;s.tz=.7}else{for(let k=0;k<20;k++){[s.x,s.z]=spot();if(Math.hypot(s.x-HOME.x,s.z-HOME.z)>1.5&&men.every(o=>Math.hypot(o.x-s.x,o.z-s.z)>.9))break}s.tx=s.x;s.tz=s.z}
+  s.hit.userData.man=s;s.label=document.createElement('span');s.label.textContent=rec.name;$('labels').append(s.label);
+  scene.add(s.g);men.push(s);$('count').textContent='('+men.length+')';return s;
+}
+function removeMan(s){puff(s.x,.4,s.z,30);scene.remove(s.g);s.map.dispose();s.m.dispose();s.label.remove();men=men.filter(o=>o!==s);$('count').textContent='('+men.length+')';save()}
+function save(){if(LIVE)return true;try{localStorage.setItem(KEY,JSON.stringify(men.map(s=>s.rec)));return true}catch(e){return false}}
+
+/* ---------- Snow, sparkles, puffs, snowballs ---------- */
+function snowLayer(n,b,size,map,op){const g=new THREE.BufferGeometry(),a=new Float32Array(n*3),v=[];for(let i=0;i<n;i++){a.set([(R()-.5)*b[0],R()*b[1],b[2]+R()*b[3]],i*3);v.push(.15+R()*.3,R()*6)}
+  g.setAttribute('position',new THREE.BufferAttribute(a,3));const p=new THREE.Points(g,new THREE.PointsMaterial({size,map,transparent:true,depthWrite:false,opacity:op,fog:false}));p.frustumCulled=false;p.userData={v,b};scene.add(p);return p}
+const layers=[snowLayer(2000,[16,7,-9,12],.045,flake,.9),snowLayer(200,[6,4,2.4,2.4],.09,bokeh,.5)];
+snowLayer(350,[50,14,-26,3],.12,flake,.75).position.y=5;
+{const m=new THREE.Sprite(new THREE.SpriteMaterial({map:radial([[0,'rgba(255,250,228,1)'],[.29,'rgba(255,248,220,1)'],[.33,'rgba(200,212,255,.22)'],[1,'rgba(150,170,255,0)']]),transparent:true,fog:false,depthWrite:false}));m.position.set(.6,5.6,-24);m.scale.set(6,6,1);scene.add(m)}
+const PN=320,pp=new Float32Array(PN*3).fill(-9),pv=Array.from({length:PN},()=>[0,0,0]);let pi=0;
+const pg3=new THREE.BufferGeometry();pg3.setAttribute('position',new THREE.BufferAttribute(pp,3));
+const puffs=new THREE.Points(pg3,new THREE.PointsMaterial({size:.09,map:flake,transparent:true,depthWrite:false,fog:false}));puffs.frustumCulled=false;scene.add(puffs);
+function puff(x,y,z,n){for(let i=0;i<n;i++){pi=(pi+1)%PN;pp.set([x,y,z],pi*3);const a=R()*PI*2,s=.4+R()*1.1;pv[pi]=[Math.cos(a)*s,1+R()*1.8,Math.sin(a)*s]}}
+let balls=[];const ballG=sph(.07,12,8);
+function throwBall(a,b){a.wave=1;const m=add(scene,ballG,hatWhite,a.x,.6,a.z);balls.push({m,a:[a.x,.6,a.z],b,f:0})}
+const rival=s=>men.filter(o=>o!==s&&o.grow>=1).sort((p,q)=>Math.hypot(p.x-s.x,p.z-s.z)-Math.hypot(q.x-s.x,q.z-s.z))[0];
+
+/* ---------- Santa's sleigh ---------- */
+const sleigh=new THREE.Group();scene.add(sleigh);sleigh.visible=false;
+{const dm=std(0x9a6a45,{emissive:0x4a2c18,fog:false}),gold=std(0xffcf5a,{emissive:0xa8741a,fog:false}),r=std(0xd62f2a,{emissive:0xa01a14,fog:false}),w=std(0xffffff,{emissive:0x9a9a9a,fog:false});
+  add(sleigh,box(1.1,.38,.55),r,0,.2,0);add(sleigh,box(.16,.8,.55),r,-.52,.42,0,0,0,.2);add(sleigh,box(1.5,.05,.06),gold,.05,-.12,.24);add(sleigh,box(1.5,.05,.06),gold,.05,-.12,-.24);
+  add(sleigh,sph(.26),r,.05,.55,0);add(sleigh,sph(.17),skin,.08,.9,0);add(sleigh,sph(.15),w,.16,.82,0);add(sleigh,cone(.16,.32),r,.03,1.12,0,0,0,.3);add(sleigh,sph(.05),w,-.03,1.28,0);add(sleigh,sph(.3),std(0x2f9e6b,{emissive:0x14583a,fog:false}),-.3,.6,0);
+  for(let i=0;i<4;i++){const d=new THREE.Group();d.position.x=1.5+i*.95;d.userData.i=i;sleigh.add(d);
+    add(d,sph(.2),dm,0,.3,0).scale.set(1.5,.8,.8);add(d,cyl(.06,.08,.3),dm,.28,.5,0,0,0,-.5);add(d,sph(.11),dm,.4,.66,0).scale.x=1.4;add(d,cyl(.01,.015,.28,5),gold,.32,.88,.05,.3);add(d,cyl(.01,.015,.28,5),gold,.32,.88,-.05,-.3);
+    [-.2,.2].forEach(x=>add(d,cyl(.025,.03,.36,6),dm,x,.05,0,0,0,x*3));add(d,box(.95,.015,.015),gold,-.35,.35,0);
+    if(i===3)add(d,sph(.055),new THREE.MeshBasicMaterial({color:0xff3020,fog:false}),.56,.66,0)}
+}
+let sleighT=-10;
+
+/* ---------- Sound: every tap plays the next note of Jingle Bells ---------- */
+const E=659,G5=784,C=523,D=587,F=698,TUNE=[E,E,E,E,E,E,E,G5,C,D,E,F,F,F,F,F,E,E,E,E,D,D,E,D,G5];
+let ac=null,note=0,sound=true;
+function wakeAudio(){if(!ac)try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}if(ac&&ac.state==='suspended')ac.resume()}
+function tone(f,at=0,vol=.16,len=.9,type='sine',to){if(!ac||!sound)return;const t=ac.currentTime+at,o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(to)o.frequency.exponentialRampToValueAtTime(to,t+len);
+  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+len);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+len+.05)}
+const chime=()=>{const f=TUNE[note++%TUNE.length];tone(f*2);tone(f*5.4,0,.03,.4);tone(f,0,.07,.6,'triangle')};
+const bells=n=>{for(let i=0;i<n;i++){tone(3300+R()*900,i*.17,.02,.13);tone(4700+R()*700,i*.17,.012,.1)}};
+const plop=()=>tone(260,0,.12,.16,'triangle',90),grow=()=>{tone(180,0,.12,.8,'triangle',720);[C,E,G5,C*2].forEach((f,i)=>tone(f*2,.75+i*.1,.1,.6))};
+
+/* ---------- Touch ---------- */
+let ty=0,tp=0,yaw=0,pitch=0,drag=null;const ray=new THREE.Raycaster(),ptr=new THREE.Vector2(),el=renderer.domElement;
+const cheer=s=>{if(s.grow<1)return;s.vy=2.9;s.spin=1;s.glow=1;s.show=3;puff(s.x,.1,s.z,14);chime();const o=rival(s);if(o)setTimeout(()=>men.includes(s)&&men.includes(o)&&throwBall(s,o),750)};
+el.addEventListener('pointerdown',e=>{wake();wakeAudio();drag=[e.clientX,e.clientY,ty,tp]});
+addEventListener('pointermove',e=>{if(!drag)return;ty=Math.max(-.6,Math.min(.6,drag[2]-(e.clientX-drag[0])*.003));tp=Math.max(-.12,Math.min(.4,drag[3]+(e.clientY-drag[1])*.002))});
+addEventListener('pointercancel',()=>drag=null);
+addEventListener('pointerup',e=>{const d=drag;drag=null;if(!d||Math.hypot(e.clientX-d[0],e.clientY-d[1])>12)return;
+  ptr.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);ray.setFromCamera(ptr,cam);
+  const h=ray.intersectObjects(men.map(s=>s.hit))[0];if(h)return cheer(h.object.userData.man);
+  const k=kids.find(k=>ray.intersectObject(k,true)[0]);if(k){k.userData.joy=1;bells(4);return}
+  const p=ray.intersectObject(ground)[0];if(p&&p.point.z>-3.6&&p.point.z<3){ // call them over
+    const {x,z}=p.point;puff(x,.1,z,16);plop();men.forEach((s,i)=>{const a=i*2.4,q=.45+Math.sqrt(i)*.42;s.tx=Math.max(-bx,Math.min(bx,x+Math.cos(a)*q));s.tz=Math.max(-2.2,Math.min(1.3,z+Math.sin(a)*q));s.wait=R()*.4;s.hurry=2.2})}
+});
+
+/* ---------- Loop ---------- */
+function size(){const w=innerWidth,h=innerHeight;cam.aspect=w/h;cam.updateProjectionMatrix();renderer.setSize(w,h);bx=Math.max(1.15,Math.min(3.1,.55+cam.aspect*1.55))}
+addEventListener('resize',size);size();
+const clock=new THREE.Clock(),v3=new THREE.Vector3();let t=0,fight=6;
+function step(dt){
+  men.forEach(s=>{
+    if(s.grow<1){s.grow=Math.min(1,s.grow+dt/1.7);if(R()<dt*30)puff(s.x+(R()-.5)*.4,.15,s.z,2);if(s.grow>=1){s.vy=2.6;s.spin=1;s.glow=1;kids.forEach(k=>k.userData.joy=1);puff(s.x,.3,s.z,40)}}
+    else if(s.wait>0)s.wait-=dt;
+    else{const dx=s.tx-s.x,dz=s.tz-s.z,d=Math.hypot(dx,dz);
+      if(d<.12||(s.left-=dt)<0){[s.tx,s.tz]=spot();s.wait=1+R()*5;s.hurry=1;s.left=12;if(R()<.4)s.wave=1}
+      else{const v=.42*(s.hurry||1)*(reduce?.5:1);s.x+=dx/d*v*dt;s.z+=dz/d*v*dt;s.ph+=dt*7*Math.sqrt(s.hurry||1);s.walk=1;const a=Math.max(-.95,Math.min(.95,Math.atan2(dx,Math.abs(dz)+.25)));s.yaw+=(a-s.yaw)*dt*4}}
+    if(s.left===undefined)s.left=12;
+    if(s.wait>0)s.yaw+=(yaw-s.yaw)*dt*2;
+    s.walk=Math.max(0,(s.walk||0)-dt*4);
+    s.vy-=8.5*dt;s.y+=s.vy*dt;if(s.y<0){s.y=0;s.vy=0}
+    ['spin','glow','wob','wave','show'].forEach(k=>s[k]=Math.max(0,s[k]-dt*(k==='spin'?1.5:k==='show'?1:.7)));
+    if(s.grow>=1){men.forEach(o=>{if(o===s||o.grow<1)return;const dx=s.x-o.x,dz=s.z-o.z,d=Math.hypot(dx,dz)||.01;if(d<.72){const p=(.72-d)*dt*2.5;s.x+=dx/d*p;s.z+=dz/d*p}});
+      const dx=s.x-HOME.x,dz=s.z-HOME.z,d=Math.hypot(dx,dz)||.01;if(d<1.25){const p=(1.3-d)*dt*2.6;s.x+=dx/d*p;s.z+=(dz/d+.4)*p}
+      s.x=Math.max(-bx-.2,Math.min(bx+.2,s.x))}
+  });
+  fight-=dt;if(fight<0){fight=5+R()*6;const f=men.filter(s=>s.grow>=1),a=f[Math.floor(R()*f.length)],b=a&&rival(a);if(b)throwBall(a,b)}
+  balls=balls.filter(b=>{b.f+=dt/.75;const q=b.f,T=b.b;b.m.position.set(b.a[0]+(T.x-b.a[0])*q,b.a[1]+Math.sin(q*PI)*.8,b.a[2]+(T.z+.2-b.a[2])*q);if(q<1)return true;scene.remove(b.m);puff(T.x,.62,T.z+.25,22);T.wob=1;plop();return false});
+  for(let i=0;i<PN;i++){const k=i*3;if(pp[k+1]<-1)continue;const v=pv[i];v[1]-=5*dt;pp[k]+=v[0]*dt;pp[k+1]+=v[1]*dt;pp[k+2]+=v[2]*dt;if(pp[k+1]<0)pp[k+1]=-9}pg3.attributes.position.needsUpdate=true;
+  layers.forEach(L=>{const a=L.geometry.attributes.position.array,{v,b}=L.userData;for(let i=0;i<v.length/2;i++){const k=i*3;a[k+1]-=v[i*2]*dt;a[k]+=Math.sin(t*.9+v[i*2+1])*dt*.08;if(a[k+1]<0){a[k+1]=b[1];a[k]=(R()-.5)*b[0]}}L.geometry.attributes.position.needsUpdate=true});
+  sleighT+=dt;if(sleighT>0&&!sleigh.visible){sleigh.visible=true;bells(26)}if(sleighT>15){sleigh.visible=false;sleighT=-42}
+}
+function pose(){
+  men.forEach(s=>{const e=1-Math.pow(1-s.grow,3),hop=Math.abs(Math.sin(s.ph))*.09*s.walk;
+    s.g.position.set(s.x,hgt(s.x,s.z)-(1-e)*.98,s.z);s.bob.position.y=s.y+hop;s.halo.position.y=.45+s.y;
+    const sq=s.y>0?1.05:1+Math.sin(t*2+s.ph)*.012;s.bob.scale.set(2-sq,sq,2-sq);
+    s.bob.rotation.set(0,s.yaw+(1-Math.pow(1-s.spin,2))*PI*2*(s.spin>0?1:0),Math.sin(s.ph)*.09*s.walk+Math.sin(s.wob*22)*.22*s.wob);
+    s.arms.forEach((a,i)=>a.rotation.z=(i?1:-1)*(s.wave>0&&i?Math.sin(s.wave*18)*.45+.5:s.glow*.6+Math.sin(t*1.7+s.ph)*.06));
+    s.m.emissiveIntensity=.62+s.glow*.5;s.halo.material.opacity=(.2+s.glow*.5)*e;s.pool.material.opacity=(.35+s.glow*.4)*e;
+    const o=Math.min(1,s.show);s.label.style.opacity=o;if(o>0){v3.set(s.x,1.38+s.y,s.z).project(cam);s.label.style.transform=`translate(${(v3.x*.5+.5)*innerWidth}px,${(-v3.y*.5+.5)*innerHeight}px) translate(-50%,-50%)`}
+  });
+  const pulse=.92+.06*Math.sin(t*1.4)+.03*Math.sin(t*3.7),busy=men.some(s=>s.grow<1);
+  sLight.intensity=5*pulse*(busy?1.6:1);floorGlow.material.opacity=.45*pulse;lump.visible=!busy;lump.scale.setScalar(.75+.25*Math.sin(t*.35)**2);
+  kids.forEach((k,i)=>{const u=k.userData;u.joy=Math.max(0,u.joy-.008);u.up.position.y=Math.sin(t*1.6+i*2)*.006+Math.abs(Math.sin(u.joy*14))*.16*Math.min(1,u.joy*2);u.up.rotation.x=.12;u.h.rotation.z=(i?-1:1)*(.12+Math.sin(t*.5+i)*.05);u.h.rotation.x=.18-u.joy*.3;
+    u.arms.forEach((a,j)=>a.rotation.x=u.joy>0?-1.3*Math.min(1,u.joy*3)+.2:(i?.15:.3)+Math.max(0,Math.sin(t*2.6+j*PI+i))*.25)});
+  sprouts.forEach((g,i)=>{g.rotation.z=Math.sin(t*1.3+i*1.7)*.07;g.scale.y=1+Math.max(0,Math.sin(t*.6+i*2.1))*.18});
+  bulbs.forEach((b,i)=>b.color.copy(bulbHue[i]).multiplyScalar(.9+1.1*Math.max(0,Math.sin(t*2+i*PI/2))));
+  if(sleigh.visible){const f=sleighT/15,w=5+cam.aspect*9;sleigh.position.set(-w-5+f*(2*w+7),4.7+Math.sin(f*PI)*.8,-22);sleigh.rotation.z=Math.cos(f*PI)*.12;sleigh.children.forEach(d=>{if(d.userData.i!==undefined)d.position.y=Math.sin(t*7+d.userData.i)*.09})}
+  yaw+=(ty-yaw)*.07;pitch+=(tp-pitch)*.07;const r=6.6*Math.max(1,Math.pow(1.35/cam.aspect,.42)),d=yaw+Math.sin(t*.12)*.05;
+  cam.position.set(Math.sin(d)*r,1.95+pitch*6,Math.cos(d)*r-.6);cam.lookAt(0,.98,-1.4);
+}
+function frame(){const dt=Math.min(clock.getDelta(),.05);t+=reduce?dt*.4:dt;step(dt);pose();renderer.render(scene,cam);if(!$('scanSheet').hidden)drawPreview();requestAnimationFrame(frame)}
+
+/* ---------- Dress sheet: live 3D preview ---------- */
+let pr=null,ps,pc,pm=null,draft=null;
+function preview(){
+  if(!pr){pr=new THREE.WebGLRenderer({antialias:true,alpha:true});setup(pr);$('pv').append(pr.domElement);ps=new THREE.Scene();ps.add(new THREE.HemisphereLight(0x8fa6ff,0x33448c,.9));pc=new THREE.PerspectiveCamera(30,1,.1,10)}
+  if(pm){ps.remove(pm.g);pm.map.dispose();pm.m.dispose()}
+  pm=buildSnowman(draft);pm.pool.visible=false;ps.add(pm.g);
+}
+function drawPreview(){const w=$('pv').clientWidth,h=$('pv').clientHeight;if(!pm||!w||!h)return;if(pr.w!==w||pr.h!==h){pr.setSize(w,h);pr.w=w;pr.h=h;pc.aspect=w/h;pc.updateProjectionMatrix()}
+  pc.position.set(0,.75,Math.max(2.55,2/pc.aspect));pc.lookAt(0,.56,0);pm.bob.rotation.y=Math.sin(t*1.1)*.5;pr.render(ps,pc)}
+$('hats').innerHTML=HATS.map(([k,n])=>`<button class="chip" data-hat="${k}">${n}</button>`).join('');
+const press=()=>{document.querySelectorAll('[data-hat]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.hat===draft.hat));$('faceBtn').setAttribute('aria-pressed',draft.face)};
+$('hats').onclick=e=>{const k=e.target.dataset.hat;if(k){draft.hat=k;press();preview()}};
+$('faceBtn').onclick=()=>{draft.face=!draft.face;press();preview()};
+function openDress(src,photo){draft={name:'',src,hat:'santa',face:true};$('photoTools').hidden=$('cropC').hidden=!photo;$('nameIn').value='';$('scanSheet').hidden=false;press();if(photo){drawCrop();bake()}else preview()}
+
+/* ---------- Photo: whiten the paper, find the drawing, adjustable box ---------- */
+let work=null,box4=null; // box4 = [x0,y0,x1,y1] in photo pixels
+async function readPhoto(file){
+  const url=URL.createObjectURL(file),img=new Image();
+  try{await new Promise((a,b)=>{img.onload=a;img.onerror=b;img.src=url})}catch(e){toast("I can't read that photo. Try a JPG or PNG.");return}
+  const k=Math.min(1,1000/Math.max(img.width,img.height)),w=Math.round(img.width*k),h=Math.round(img.height*k),c=mk(w,h),g=c.getContext('2d');g.drawImage(img,0,0,w,h);URL.revokeObjectURL(url);
+  const d=g.getImageData(0,0,w,h),p=d.data,sm=[];
+  for(let i=0;i<p.length;i+=4*37)sm.push([p[i],p[i+1],p[i+2]]);
+  sm.sort((a,b)=>a[0]+a[1]+a[2]-b[0]-b[1]-b[2]);
+  const br=sm.slice(Math.floor(sm.length*.8),Math.ceil(sm.length*.96)),paper=[0,1,2].map(q=>Math.max(60,br.reduce((s,v)=>s+v[q],0)/br.length)*.95);
+  // everything non-white that touches the photo's edge is table, not drawing: flood it from the border and blank it
+  const q4=4,mw=Math.ceil(w/q4),mh=Math.ceil(h/q4),ink=new Uint8Array(mw*mh),bg=new Uint8Array(mw*mh),st=[];
+  for(let y=0;y<mh;y++)for(let x=0;x<mw;x++){const i=(Math.min(h-1,y*q4+1)*w+Math.min(w-1,x*q4+1))*4,v=[0,1,2].map(q=>Math.min(255,p[i+q]*255/paper[q])),mx=Math.max(...v),mn=Math.min(...v);ink[y*mw+x]=(mx+mn)/2<190||(mx-mn)/mx>.2?1:0}
+  const seed=(x,y)=>{const i=y*mw+x;if(x>=0&&y>=0&&x<mw&&y<mh&&ink[i]&&!bg[i]){bg[i]=1;st.push(i)}};
+  for(let x=0;x<mw;x++){seed(x,0);seed(x,mh-1)}for(let y=0;y<mh;y++){seed(0,y);seed(mw-1,y)}
+  while(st.length){const i=st.pop(),x=i%mw,y=(i-x)/mw;seed(x+1,y);seed(x-1,y);seed(x,y+1);seed(x,y-1)}
+  const isBg=(x,y)=>{const X=x>>2,Y=y>>2;for(let b=-1;b<2;b++)for(let a=-1;a<2;a++){const u=X+a,v=Y+b;if(u>=0&&v>=0&&u<mw&&v<mh&&bg[v*mw+u])return true}return false};
+  const cols=new Float32Array(w),rows=new Float32Array(h);
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=(y*w+x)*4;if(isBg(x,y)){p[i]=p[i+1]=p[i+2]=255;continue}let mx=0,mn=255;for(let q=0;q<3;q++){const v=Math.min(255,p[i+q]*255/paper[q]);p[i+q]=v;mx=Math.max(mx,v);mn=Math.min(mn,v)}
+    if((mx+mn)/2<150||(mx&&(mx-mn)/mx>.3)){cols[x]++;rows[y]++}}
+  g.putImageData(d,0,0);work=c;
+  const span=(a,n,o)=>{const m=Math.round(n*.03);let s=m,e=n-1-m;while(s<e&&a[s]<o*.006)s++;while(e>s&&a[e]<o*.006)e--;return[s,e]};
+  const[x0,x1]=span(cols,w,h),[y0,y1]=span(rows,h,w);
+  box4=(x1-x0>w*.12&&y1-y0>h*.12)?[x0,y0,x1,y1]:[w*.1,h*.1,w*.9,h*.9];
+  closeAll();openDress('',true);
+}
+function bake(){const o=mk(TW,TH),g=o.getContext('2d'),[a,b,c,d]=box4;g.fillStyle='#fff';g.fillRect(0,0,TW,TH);g.drawImage(work,a,b,c-a,d-b,0,0,TW,TH);draft.src=o.toDataURL('image/jpeg',.85);preview()}
+function drawCrop(){const c=$('cropC');c.width=work.width;c.height=work.height;const g=c.getContext('2d'),[a,b,x,y]=box4,u=Math.max(c.width,c.height)/100;g.drawImage(work,0,0);
+  g.fillStyle='rgba(12,24,64,.5)';g.beginPath();g.rect(0,0,c.width,c.height);g.rect(a,b,x-a,y-b);g.fill('evenodd');g.strokeStyle='#ffb400';g.lineWidth=u;g.strokeRect(a,b,x-a,y-b);
+  g.fillStyle='#ffb400';[[a,b],[x,b],[a,y],[x,y]].forEach(([q,r])=>{g.beginPath();g.arc(q,r,u*3.4,0,7);g.fill()})}
+let grab=null;const cp=e=>{const c=$('cropC'),r=c.getBoundingClientRect(),k=Math.min(r.width/c.width,r.height/c.height);return[(e.clientX-r.left-(r.width-c.width*k)/2)/k,(e.clientY-r.top-(r.height-c.height*k)/2)/k]};
+$('cropC').onpointerdown=e=>{const[x,y]=cp(e),b=box4,n=Math.max(work.width,work.height)*.13;$('cropC').setPointerCapture(e.pointerId);
+  const near=[[0,1],[2,1],[0,3],[2,3]].map(q=>[Math.hypot(b[q[0]]-x,b[q[1]]-y),q]).sort((p,q)=>p[0]-q[0])[0];grab={q:near[0]<n?near[1]:null,x,y,b:[...b]}};
+$('cropC').onpointermove=e=>{if(!grab)return;const[x,y]=cp(e),W=work.width,H=work.height,b=box4,cl=(v,m,M)=>Math.max(m,Math.min(M,v));
+  if(grab.q){const[i,j]=grab.q;b[i]=i?cl(x,b[0]+40,W):cl(x,0,b[2]-40);b[j]=j===3?cl(y,b[1]+40,H):cl(y,0,b[3]-40)}
+  else{const g=grab.b,dx=cl(x-grab.x,-g[0],W-g[2]),dy=cl(y-grab.y,-g[1],H-g[3]);box4=[g[0]+dx,g[1]+dy,g[2]+dx,g[3]+dy]}drawCrop()};
+$('cropC').onpointerup=$('cropC').onpointercancel=()=>{if(grab){grab=null;bake()}};
+$('rot').onclick=()=>{const w=work.width,h=work.height,c=mk(h,w),g=c.getContext('2d');g.translate(h,0);g.rotate(PI/2);g.drawImage(work,0,0);work=c;const[a,b,x,y]=box4;box4=[h-y,a,h-b,x];drawCrop();bake()};
+$('file').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)readPhoto(f)};
+$('plant').onclick=async()=>{
+  const b=$('plant');wakeAudio();draft.name=$('nameIn').value.trim()||'Mystery Snowman';
+  if(!LIVE){if(men.length>=MAX)return toast('The farm holds '+MAX+' snowmen. Remove one in My snowmen first.');if(men.some(s=>s.grow<1))return toast('One is still growing. Try again in a second.');addMan({...draft},true);grow();closeAll();save();return toast(draft.name+' is growing on this device only.')}
+  b.disabled=true;b.textContent='Sending…';const rec={...draft};
+  try{await NB.snowman(rec);closeAll();$('how').hidden=true;toast(rec.name+' is on the way to the farm!')}
+  catch(e){toast(e.code==='wait'?'One at a time! Try again in '+e.s+' seconds.':e.code==='slow'?'The internet is slow. Keep this page open and it will send when it can.':"It didn't send. Check your internet and try again.")}
+  b.disabled=false;b.textContent='Send to the farm';
+};
+$('nameIn').onkeydown=e=>{if(e.key==='Enter')$('plant').click()};
+
+/* ---------- Draw on screen ---------- */
+{const pad=$('pad'),g=pad.getContext('2d'),W=480,H=704;let col='#e8322f',sz=20,er=false,on=false,lx,ly,used=false;
+  const gd=$('guide').getContext('2d');outline(gd,W,H);gd.setLineDash([12,10]);gd.lineWidth=4;gd.strokeStyle='#9fb0dc';gd.stroke();
+  const cs=['#e8322f','#ff8a2b','#ffd21e','#2fae5a','#1fb5c9','#2b6fff','#8a3bff','#ff6fb5','#7a4a22','#1b1b1b'];
+  const names=['Red','Orange','Yellow','Green','Teal','Blue','Purple','Pink','Brown','Black'];
+  $('sw').innerHTML=cs.map((c,i)=>`<button style="background:${c}" data-c="${c}" aria-label="${names[i]}" aria-pressed="${!i}"></button>`).join('');
+  const erase=v=>{er=v;$('eraser').setAttribute('aria-pressed',v)};
+  $('sw').onclick=e=>{if(!e.target.dataset.c)return;col=e.target.dataset.c;erase(false);[...$('sw').children].forEach(b=>b.setAttribute('aria-pressed',b===e.target))};
+  document.querySelectorAll('[data-size]').forEach((b,_,all)=>b.onclick=()=>{sz=+b.dataset.size;all.forEach(x=>x.setAttribute('aria-pressed',x===b))});
+  $('eraser').onclick=()=>erase(!er);$('clear').onclick=()=>{g.clearRect(0,0,W,H);used=false};
+  const pt=e=>{const r=pad.getBoundingClientRect();return[(e.clientX-r.left)*W/r.width,(e.clientY-r.top)*H/r.height]};
+  const line=(a,b,c,d)=>{used=true;g.globalCompositeOperation=er?'destination-out':'source-over';g.strokeStyle=col;g.lineWidth=sz;g.lineCap='round';g.beginPath();g.moveTo(a,b);g.lineTo(c,d);g.stroke()};
+  pad.onpointerdown=e=>{on=true;pad.setPointerCapture(e.pointerId);[lx,ly]=pt(e);line(lx,ly,lx+.1,ly)};
+  pad.onpointermove=e=>{if(!on)return;const[x,y]=pt(e);line(lx,ly,x,y);lx=x;ly=y};
+  pad.onpointerup=pad.onpointercancel=()=>on=false;
+  $('drawBtn').onclick=()=>$('drawSheet').hidden=false;
+  $('drawDone').onclick=()=>{if(!used)return toast('Color something first.');const o=mk(TW,TH),q=o.getContext('2d');q.fillStyle='#fff';q.fillRect(0,0,TW,TH);q.drawImage(pad,0,0,TW,TH);closeAll();g.clearRect(0,0,W,H);used=false;openDress(o.toDataURL('image/jpeg',.85),false)};
+}
+
+/* ---------- List, sheets, sound, full screen ---------- */
+function list(){const ul=$('list');ul.textContent='';if(!men.length){const li=document.createElement('li');li.textContent='The field is empty. Scan a snowman to grow the first one.';ul.append(li)}
+  men.forEach(s=>{const li=document.createElement('li'),c=mk(90,132),g=c.getContext('2d'),n=document.createElement('b'),b=document.createElement('button');outline(g,90,132);g.clip();g.drawImage(s.map.image,0,0,90,132);
+    n.textContent=s.rec.name;if(s.rec.sample){const q=document.createElement('small');q.textContent=' (sample)';n.append(q)}
+    b.className='chip';b.textContent='Remove';b.onclick=()=>{if(b.classList.contains('armed')){if(s.rec.key)NB.log(NB.SCORE,{k:'hide',id:s.rec.key}).catch(()=>toast("Couldn't remove it. Check your internet."));else{removeMan(s);list()}}else{b.classList.add('armed');b.textContent='Tap to confirm';setTimeout(()=>{b.classList.remove('armed');b.textContent='Remove'},3000)}};
+    li.append(c,n,b);ul.append(li)})}
+$('listBtn').onclick=()=>{list();$('listSheet').hidden=false};
+const closeAll=()=>document.querySelectorAll('.sheet').forEach(s=>s.hidden=true);
+document.querySelectorAll('[data-close]').forEach(b=>b.onclick=closeAll);
+addEventListener('keydown',e=>{if(e.key==='Escape')closeAll();wake()});
+$('howX').onclick=()=>$('how').hidden=true;
+$('snd').onclick=()=>{sound=!sound;$('snd').setAttribute('aria-pressed',sound);$('sndOn').toggleAttribute('hidden',!sound);$('sndOff').toggleAttribute('hidden',sound);wakeAudio();if(sound)bells(3)};
+let idleT;const full=()=>document.fullscreenElement||document.webkitFullscreenElement;
+function wake(){document.body.classList.remove('idle');clearTimeout(idleT);if(full())idleT=setTimeout(()=>document.body.classList.add('idle'),4000)}
+addEventListener('pointermove',wake);
+$('fs').onclick=async()=>{const r=document.documentElement;try{if(full())await(document.exitFullscreen||document.webkitExitFullscreen).call(document);else{await(r.requestFullscreen||r.webkitRequestFullscreen).call(r);try{await navigator.wakeLock.request('screen')}catch(e){}}}catch(e){toast("Full screen isn't available here. Open the page in a browser.")}wake()};
+
+/* ---------- Everyone's snowmen, live ---------- */
+const queue=[],hidden=new Set();let booted=false;
+const clean=(key,v)=>typeof v.img==='string'&&v.img.startsWith('data:image/jpeg;base64,')?{key,src:v.img,name:String(v.name||'Mystery Snowman').slice(0,18),hat:HATS.some(h=>h[0]===v.hat)?v.hat:'santa',face:v.face!==false}:null;
+const gone=k=>{const i=queue.findIndex(r=>r.key===k);if(i>=0)queue.splice(i,1);const s=men.find(s=>s.rec.key===k);if(s){removeMan(s);if(!$('listSheet').hidden)list()}};
+const makeRoom=()=>{const x=men.find(s=>s.rec.sample);if(x&&men.length>3)removeMan(x);else if(men.length>=MAX)removeMan(men[0])}; // samples leave first, then the oldest
+if(LIVE){
+  SAMPLES.forEach(r=>addMan(r,false));
+  NB.watch(NB.SCORE,(k,v)=>{if(v.k==='hide'&&typeof v.id==='string'){hidden.add(v.id);gone(v.id)}});
+  NB.watch(NB.SNOW,(k,v)=>{const r=clean(k,v);if(r&&!hidden.has(k))queue.push(r)},gone)
+    .then(()=>{queue.splice(0).slice(-MAX).filter(r=>!hidden.has(r.key)).forEach(r=>{addMan(r,false);makeRoom()});booted=true});
+  setInterval(()=>{if(!booted||!queue.length||men.some(s=>s.grow<1)||document.querySelector('.sheet:not([hidden])'))return;makeRoom();const r=queue.shift();addMan(r,true);grow();toast(r.name+' is growing!')},700);
+  let was=null;NB.status(on=>{if(was&&!on)toast('Lost the internet. Trying to reconnect.');was=on});
+}else{let saved=null;try{saved=JSON.parse(localStorage.getItem(KEY))}catch(e){}(Array.isArray(saved)?saved:SAMPLES).forEach(r=>addMan(r,false));toast("Couldn't reach the shared farm. Snowmen will stay on this device.")}
+try{const q=qrcode(0,'M');q.addData(location.origin+'/nochebuena/farm/#send');q.make();$('qrImg').src=q.createDataURL(6,2)}catch(e){$('qr').hidden=true}
+$('sendDraw').onclick=()=>{closeAll();$('drawSheet').hidden=false};
+const route=()=>{if(location.hash==='#send'){closeAll();$('sendSheet').hidden=false;$('how').hidden=true}};addEventListener('hashchange',route);route();
+frame();
+}
+</script>
+</body>
+</html>
