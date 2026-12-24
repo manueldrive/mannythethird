@@ -71,6 +71,7 @@ header p{margin:8px 0 0;font-size:19px}
 .grid .rt{width:100%;aspect-ratio:16/10;border-radius:16px;background:#141016;color:#f2ece4;display:grid;place-content:center;text-align:center;font:900 30px/.95 Nunito,sans-serif;text-transform:uppercase}
 .grid strong{display:block;margin-top:8px;font-size:18px;font-weight:900;line-height:1.2}
 .grid span{font-size:15px;line-height:1.3;display:block}
+.grid em{display:inline-block;margin-top:6px;font-style:normal;font-weight:900;color:var(--red);text-decoration:underline;text-underline-offset:4px}
 #msg{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--cream);color:var(--ink);padding:12px 20px;border-radius:99px;font-weight:800;max-width:calc(100% - 32px);text-align:center}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -119,20 +120,14 @@ header p{margin:8px 0 0;font-size:19px}
 const $ = i => document.getElementById(i);
 
 /* ---- games: add or remove a line to change the list ---- */
-const T = '/games/thumbs/';
 const GAMES = [
-  ['Red Thread', 'Murder mystery for 2 to 6 players', 'https://playredthread.com/', null],
-  ['Shark Lagoon', 'Color a shark and watch it swim', 'https://manueldrive.github.io/drawtogether/', '/nochebuena/shark.webp'],
-  ['Bright Light', 'Make glowing peg pictures', '/games/brightlight-handheld/', T + 'brightlight.webp'],
-  ['Fruit Snake', 'Eat fruit and grow longer', '/games/snake-handheld/', T + 'snake.webp'],
-  ['Dream Dreams', 'Chase the runaway teddy', '/games/juice-dreams/', T + 'juice.webp'],
-  ["Miles's Dream", 'Sail, dig and find treasure', '/games/miles-dream/', T + 'miles.webp'],
-  ['Rocket Test', 'Blast off in the fruit rocket', '/games/juice-dreams/rocket.html', T + 'rocket.webp'],
-  ['Shake Sketch', 'Draw with two knobs', '/games/shakesketch-handheld/', T + 'shakesketch.webp'],
-  ["Lina's Sketchbook", "Flip through Lina's drawings", '/games/sketchbook-handheld/', T + 'sketchbook.webp'],
-  ['Dream Dreams, handheld', 'The handheld version', '/games/juice-dreams-handheld/', T + 'handheld.webp']
+  ['Pin the Nose', 'Blindfold on. Closest carrot to the circle wins.', '/nochebuena/pin-the-nose.pdf', '/nochebuena/pin-the-nose.webp', 'Print it'],
+  ['Christmas Bingo', 'Cover what gets called. First five in a row wins.', '/nochebuena/bingo.pdf', '/nochebuena/bingo.webp', 'Print cards'],
+  ['Christmas Pictionary', 'Pull a word and draw it. No talking!', '/nochebuena/pictionary.pdf', '/nochebuena/pictionary.svg', 'Print words'],
+  ['Shark Lagoon', 'Color a shark and watch it swim.', 'https://manueldrive.github.io/drawtogether/', '/nochebuena/shark.webp', 'Play'],
+  ['Red Thread', 'Murder mystery for 2 to 6 players.', 'https://playredthread.com/', null, 'Play']
 ];
-$('grid').innerHTML = GAMES.map(([n, d, u, i]) => `<a href="${u}">${i ? `<img src="${i}" alt="" loading="lazy">` : '<div class="rt" aria-hidden="true">Red<br>Thread</div>'}<strong>${n}</strong><span>${d}</span></a>`).join('');
+$('grid').innerHTML = GAMES.map(([n, d, u, i, go]) => `<a href="${u}">${i ? `<img src="${i}" alt="" loading="lazy">` : '<div class="rt" aria-hidden="true">Red<br>Thread</div>'}<strong>${n}</strong><span>${d}</span><em>${go}</em></a>`).join('');
 
 /* ---- poinsettias ---- */
 const petals = (n, r, w, c, o) => Array.from({ length: n }, (_, k) => `<path d="M0 0C${w} ${-r * .35} ${w * .8} ${-r * .75} 0 ${-r}C${-w * .8} ${-r * .75} ${-w} ${-r * .35} 0 0" fill="${c}" transform="rotate(${k * 360 / n + o})"/>`).join('');
@@ -140,6 +135,8 @@ $('flowers').innerHTML = [128, 128, 128].map((s, i) => `<svg width="${s}" height
 
 /* ---- scoreboard: replay the shared list of entries ---- */
 const LIVE = !!(window.NB && NB.live), KEY = 'nochebuena2026';
+// everyone here tonight starts on the board; more can be added on the page
+const PLAYERS = ['Jasmine', 'Judy', 'Ray', 'Devin', 'Ama', 'Apa', 'Wela', 'Manny', 'Benchly', 'Ernst', 'Sandra'];
 const log = new Map();
 let editing = false, armed = null, msgT;
 const say = m => { $('msg').textContent = m; $('msg').hidden = false; clearTimeout(msgT); msgT = setTimeout(() => $('msg').hidden = true, 3500); };
@@ -149,11 +146,15 @@ function send(entry) {
   log.set(String(Date.now()).padStart(15, '0') + Math.random(), entry); try { localStorage.setItem(KEY, JSON.stringify([...log])); } catch (e) {} draw();
 }
 function tally() {
-  const p = new Map();
+  const p = new Map(), same = new Map(), who = id => p.get(same.get(id) || id);
+  PLAYERS.forEach(name => { const id = 'seed-' + name.toLowerCase(); p.set(id, { id, name, n: 0 }); });
   [...log.keys()].sort().forEach(k => { const e = log.get(k);
-    if (e.k === 'player') p.set(k, { id: k, name: String(e.name || 'Player').slice(0, 16), n: 0 });
-    else if (e.k === 'pt' && p.has(e.id)) { const q = p.get(e.id); q.n = Math.max(0, q.n + (e.d === -1 ? -1 : 1)); }
-    else if (e.k === 'drop') p.delete(e.id);
+    if (e.k === 'player') {
+      const name = String(e.name || 'Player').slice(0, 16), old = [...p.values()].find(q => q.name.toLowerCase() === name.toLowerCase());
+      if (old) same.set(k, old.id); else p.set(k, { id: k, name, n: 0 });  // same name twice is one person
+    }
+    else if (e.k === 'pt' && who(e.id)) { const q = who(e.id); q.n = Math.max(0, q.n + (e.d === -1 ? -1 : 1)); }
+    else if (e.k === 'drop') p.delete(same.get(e.id) || e.id);
     else if (e.k === 'zero') p.forEach(q => q.n = 0);
   });
   return [...p.values()];
