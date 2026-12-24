@@ -78,7 +78,7 @@ h1{font-size:clamp(22px,4.4vw,34px);text-shadow:0 2px 0 var(--deep);margin-right
   <div class="two"><canvas id="cropC"></canvas><div id="pv"></div></div>
   <div class="row" id="photoTools"><p style="flex:1 1 220px">Drag the yellow box so it hugs the drawing.</p><button class="chip" id="rot">Rotate photo</button></div>
   <div class="row" id="hats" role="group" aria-label="Hat"></div>
-  <div class="row" id="faceRow"><button class="chip" id="faceBtn" aria-pressed="true">Add coal eyes and carrot nose</button></div>
+  <div class="row" id="faceRow" role="group" aria-label="Face"></div>
   <label class="name"><span id="nameLb">Snowman's name</span><input id="nameIn" maxlength="18" placeholder="Sir Melts-a-Lot" autocomplete="off"></label>
   <div class="row end"><button class="btn" data-close>Cancel</button><button class="btn go" id="plant">Send to the farm</button></div>
 </div></div>
@@ -238,12 +238,18 @@ function outline(g,w,h){ // the snowman's silhouette in a w × h box; also the c
 function planar(geo,sx,sy,py){const p=geo.attributes.position,u=geo.attributes.uv;for(let i=0;i<p.count;i++){const x=p.getX(i)*sx*.88,y=p.getY(i)*sy*.9+py; // sample just inside the pencil outline
    u.setXY(i,Math.min(.995,Math.max(.005,x/SW+.5)),Math.min(.995,Math.max(.005,y/SH)))}return geo}
 const bodyG=planar(sph(.3,36,28),1,1.05,.26),headG=planar(sph(.2,36,28),1,1,.68);
-const HATS=[['santa','Santa hat'],['deer','Reindeer'],['top','Top hat'],['beanie','Beanie'],['none','No hat']];
+const HATS=[['santa','Santa hat'],['deer','Reindeer'],['top','Top hat'],['beanie','Beanie'],['bow','Big bow'],['crown','Princess crown'],['flowers','Flower crown'],['muffs','Pink earmuffs'],['none','No hat']];
+const FACES=[['coal','Classic'],['lash','Lashes'],['heart','Heart eyes'],['none','My own face']],faceOf=f=>f===false||f==='none'?false:f==='lash'||f==='heart'?f:true;
+const pink=std(0xff5fa8,{emissive:0xb02a68,emissiveIntensity:.6}),lilac=std(0xb48cff,{emissive:0x5a35b0,emissiveIntensity:.6}),goldM=std(0xffcf5a,{emissive:0xa8741a}),blush=new THREE.MeshBasicMaterial({color:0xff7fae,transparent:true,opacity:.6});
 function putHat(g,k){
   const h=new THREE.Group();h.position.y=.68;g.add(h);
   if(k==='santa'){h.rotation.z=-.14;add(h,cone(.165,.3,24),hatRed,0,.27,-.02);add(h,tor(.155,.038),hatWhite,0,.13,-.02,PI/2);add(h,sph(.05),hatWhite,0,.43,-.02)}
   if(k==='deer')[-1,1].forEach(s=>{add(h,cyl(.014,.02,.24,6),twig,s*.13,.27,0,0,0,-s*.4);add(h,cyl(.01,.014,.12,6),twig,s*.2,.3,0,0,0,-s*1.2);add(h,cyl(.01,.014,.11,6),twig,s*.12,.36,0,0,0,s*.4);add(h,sph(.05,12,8),twig,s*.2,.08,0,0,0,s*.5).scale.set(1.3,.7,.5)});
   if(k==='top'){h.rotation.z=.12;const m=std(0x23242e,{emissive:0x14152a});add(h,cyl(.2,.2,.02,28),m,0,.16,0);add(h,cyl(.14,.125,.22,28),m,0,.27,0);add(h,cyl(.132,.13,.05,28),hatRed,0,.2,0)}
+  if(k==='bow'){h.rotation.z=-.16;[-1,1].forEach(s=>{add(h,sph(.09,18,12),pink,s*.105,.215,.04,0,0,s*.35).scale.set(1.15,.85,.5);add(h,sph(.045,12,8),lilac,s*.1,.215,.075,0,0,s*.35).scale.set(1.1,.6,.4)});add(h,sph(.042,14,10),pink,0,.21,.07)}
+  if(k==='crown'){add(h,new THREE.CylinderGeometry(.15,.14,.07,28,1,true),goldM,0,.175,0).material.side=THREE.DoubleSide;for(let i=0;i<8;i++){const a=i*PI/4;add(h,cone(.045,.12,8),goldM,Math.sin(a)*.145,.26,Math.cos(a)*.145);add(h,sph(.018,8,6),i%2?lilac:pink,Math.sin(a)*.15,.325,Math.cos(a)*.15);add(h,sph(.018,8,6),i%2?pink:lilac,Math.sin(a)*.152,.178,Math.cos(a)*.152)}}
+  if(k==='flowers'){add(h,tor(.17,.018),pineM,0,.115,0,PI/2);for(let i=0;i<9;i++){const a=i*PI*2/9,f=new THREE.Group(),m=[pink,hatWhite,lilac][i%3];f.position.set(Math.sin(a)*.18,.125,Math.cos(a)*.18);f.rotation.set(-.5,a,0,'YXZ');h.add(f);for(let j=0;j<5;j++)add(f,sph(.024,10,8),m,Math.cos(j*1.257)*.03,Math.sin(j*1.257)*.03,0).scale.z=.5;add(f,sph(.017,8,6),goldM,0,0,.012)}}
+  if(k==='muffs'){add(h,new THREE.TorusGeometry(.215,.016,10,30,PI),lilac);[-1,1].forEach(s=>add(h,sph(.078,18,14),pink,s*.205,0,.01).scale.x=.65)}
   if(k==='beanie'){const m=std(0x2f9e6b,{emissive:0x0d4a30,emissiveIntensity:.7});add(h,new THREE.SphereGeometry(.21,28,18,0,PI*2,0,PI*.42),m,0,.01,0);add(h,tor(.198,.03),hatWhite,0,.07,0,PI/2);add(h,sph(.055),hatWhite,0,.24,0)}
 }
 const crayonRng=s=>()=>((s=Math.imul(s^s>>>15,s|1)^(s+Math.imul(s^s>>>7,s|61)))>>>0)/4294967296;
@@ -268,10 +274,14 @@ function buildSnowman(rec){
   const g=new THREE.Group(),bob=new THREE.Group();g.add(bob);
   const map=skinTex(rec),m=std(0xffffff,{map,emissive:0xffffff,emissiveMap:map,emissiveIntensity:.62,fog:false});
   add(bob,bodyG,m,0,.26,0).scale.y=1.05;add(bob,headG,m,0,.68,0);
-  if(rec.face){[-.075,.075].forEach(x=>add(bob,sph(.024,12,8),black,x,.72,.185));
+  if(rec.face){const cute=rec.face==='lash'||rec.face==='heart';
+    [-.075,.075].forEach(x=>{if(rec.face==='heart'){const e=new THREE.Group();e.position.set(x,.722,.188);e.rotation.y=x*5;bob.add(e);[-1,1].forEach(s=>add(e,sph(.019,12,8),hatRed,s*.014,.008,0,0,0,-s*.75).scale.set(1,1.55,.5))}
+      else add(bob,sph(.024,12,8),black,x,.72,.185);
+      if(rec.face==='lash')[-.5,.1,.7].forEach(a=>{const d=Math.sign(x)*a;add(bob,cyl(.0035,.0045,.034,5),black,x+Math.sin(d)*.034,.72+Math.cos(d)*.034,.188,0,0,-d)});
+      if(cute)add(bob,new THREE.CircleGeometry(.026,18),blush,x*1.5,.655,.171,0,x*8,0)});
     if(rec.hat==='deer')add(bob,sph(.04),std(0xff2a20,{emissive:0xff1a10,emissiveIntensity:1.2}),0,.665,.21);else add(bob,cone(.033,.13,12),carrot,0,.665,.25,PI/2);
-    [-2,-1,0,1,2].forEach(i=>add(bob,sph(.011,8,6),black,i*.033,.6+i*i*.006,.178));
-    [.42,.3,.18].forEach(y=>add(bob,sph(.017,10,8),black,0,y,.3*Math.sqrt(1-((y-.26)/.32)**2)+.004))}
+    [-2,-1,0,1,2].forEach(i=>add(bob,sph(.011,8,6),cute?pink:black,i*.033,.6+i*i*.006,.178));
+    [.42,.3,.18].forEach(y=>add(bob,sph(.017,10,8),cute?pink:black,0,y,.3*Math.sqrt(1-((y-.26)/.32)**2)+.004))}
   putHat(bob,rec.hat);
   const arms=[-1,1].map(s=>{const a=new THREE.Group();a.position.set(s*.26,.38,.02);add(a,cyl(.01,.016,.28,6),twig,s*.12,.05,0,0,0,-s*1.15);add(a,cyl(.007,.01,.09,5),twig,s*.23,.14,0,0,0,-s*.3);add(a,cyl(.007,.01,.08,5),twig,s*.25,.08,0,0,0,-s*1.8);bob.add(a);return a});
   const halo=new THREE.Sprite(new THREE.SpriteMaterial({map:glow,blending:THREE.AdditiveBlending,transparent:true,depthWrite:false,opacity:.2}));halo.scale.set(1.9,1.9,1);halo.position.set(0,.45,-.35);g.add(halo);
@@ -422,9 +432,10 @@ const sendText=()=>mode==='orn'?'Hang it on a tree':'Send to the farm';
 function drawPreview(){const w=$('pv').clientWidth,h=$('pv').clientHeight;if(!pm||!w||!h)return;if(pr.w!==w||pr.h!==h){pr.setSize(w,h);pr.w=w;pr.h=h;pc.aspect=w/h;pc.updateProjectionMatrix()}
   pc.position.set(0,.75,Math.max(2.55,2/pc.aspect));pc.lookAt(0,.56,0);pm.bob.rotation.y=Math.sin(t*1.1)*.5;pr.render(ps,pc)}
 $('hats').innerHTML=HATS.map(([k,n])=>`<button class="chip" data-hat="${k}">${n}</button>`).join('');
-const press=()=>{document.querySelectorAll('[data-hat]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.hat===draft.hat));$('faceBtn').setAttribute('aria-pressed',draft.face)};
+const press=()=>{document.querySelectorAll('[data-hat]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.hat===draft.hat));document.querySelectorAll('[data-face]').forEach(b=>b.setAttribute('aria-pressed',faceOf(b.dataset.face)===draft.face))};
 $('hats').onclick=e=>{const k=e.target.dataset.hat;if(k){draft.hat=k;press();preview()}};
-$('faceBtn').onclick=()=>{draft.face=!draft.face;press();preview()};
+$('faceRow').innerHTML=FACES.map(([k,n])=>`<button class="chip" data-face="${k}">${n}</button>`).join('');
+$('faceRow').onclick=e=>{const k=e.target.dataset.face;if(k){draft.face=faceOf(k);press();preview()}};
 function openDress(src,photo){const orn=mode==='orn';draft={name:'',src,hat:orn?'none':'santa',face:!orn};$('hats').hidden=$('faceRow').hidden=orn;$('st').textContent=orn?'Your ornament':'Dress your snowman';$('nameLb').textContent=orn?'Who made it?':"Snowman's name";$('nameIn').placeholder=orn?'Your name':'Sir Melts-a-Lot';$('plant').textContent=sendText();$('photoTools').hidden=$('cropC').hidden=!photo;$('nameIn').value='';$('scanSheet').hidden=false;press();if(photo){drawCrop();bake()}else preview()}
 
 /* ---------- Photo: whiten the paper, find the drawing, adjustable box ---------- */
@@ -451,6 +462,13 @@ async function readPhoto(file){
   const span=(a,n,o)=>{const m=Math.round(n*.03);let s=m,e=n-1-m;while(s<e&&a[s]<o*.006)s++;while(e>s&&a[e]<o*.006)e--;return[s,e]};
   const[x0,x1]=span(cols,w,h),[y0,y1]=span(rows,h,w);
   box4=(x1-x0>w*.12&&y1-y0>h*.12)?[x0,y0,x1,y1]:[w*.1,h*.1,w*.9,h*.9];
+  const seen=new Uint8Array(mw*mh);let top=null;
+  for(let i=0;i<ink.length;i++){if(!ink[i]||bg[i]||seen[i])continue;const q=[i];seen[i]=1;let a=mw,b=mh,c=0,d=0;
+    while(q.length){const j=q.pop(),x=j%mw,y=(j-x)/mw;a=Math.min(a,x);c=Math.max(c,x);b=Math.min(b,y);d=Math.max(d,y);
+      for(let v=Math.max(0,y-2);v<=Math.min(mh-1,y+2);v++)for(let u=Math.max(0,x-2);u<=Math.min(mw-1,x+2);u++){const n=v*mw+u;if(ink[n]&&!bg[n]&&!seen[n]){seen[n]=1;q.push(n)}}}
+    const area=(c-a)*(d-b);if(!top||area>top.area)top={area,b:[a,b,c+1,d+1]}}
+  if(top){const[a,b,c,d]=top.b,r=(c-a)/(d-b),fit=mode==='orn'?r>.82&&r<1.22:r>.56&&r<.82;
+    if(fit&&d-b>mh*.3)box4=[a*q4,b*q4,Math.min(w,c*q4),Math.min(h,d*q4)]}
   closeAll();openDress('',true);
 }
 const paper=()=>mode==='orn'?mk(320,320):mk(TW,TH);
@@ -520,7 +538,7 @@ $('fs').onclick=async()=>{const r=document.documentElement;try{if(full())await(d
 
 /* ---------- Everyone's snowmen, live ---------- */
 const queue=[],hidden=new Set();let booted=false;
-const clean=(key,v)=>typeof v.img==='string'&&v.img.startsWith('data:image/jpeg;base64,')?{key,src:v.img,name:String(v.name||'Mystery Snowman').slice(0,18),hat:HATS.some(h=>h[0]===v.hat)?v.hat:'santa',face:v.face!==false}:null;
+const clean=(key,v)=>typeof v.img==='string'&&v.img.startsWith('data:image/jpeg;base64,')?{key,src:v.img,name:String(v.name||'Mystery Snowman').slice(0,18),hat:HATS.some(h=>h[0]===v.hat)?v.hat:'santa',face:faceOf(v.face)}:null;
 const gone=k=>{const o=orns.find(o=>o.rec.key===k);if(o){removeOrn(o);if(!$('listSheet').hidden)list()}const i=queue.findIndex(r=>r.key===k);if(i>=0)queue.splice(i,1);const s=men.find(s=>s.rec.key===k);if(s){removeMan(s);if(!$('listSheet').hidden)list()}};
 const makeRoom=()=>{const x=men.find(s=>s.rec.sample);if(x&&men.length>3)removeMan(x);else if(men.length>=MAX)removeMan(men[0])}; // samples leave first, then the oldest
 if(LIVE){
