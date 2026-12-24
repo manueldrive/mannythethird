@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Crayon Snowman Farm</title>
+<title>Snowman Farm</title>
 <meta name="robots" content="noindex, nofollow">
 <link rel="icon" href="/favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -37,32 +37,16 @@ h1{font-size:clamp(22px,4.4vw,34px);text-shadow:0 2px 0 var(--deep);margin-right
 .btn.round{width:46px;padding:0;flex:none}
 .btn svg{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round}
 :focus-visible,#file:focus-visible+.btn{outline:3px solid var(--lamp);outline-offset:2px}
-#how{position:fixed;left:var(--l);top:calc(72px + var(--t));width:min(290px,calc(100% - 32px));background:var(--glass);border-radius:16px;padding:12px 14px;font-size:15px}
-#how div{display:flex;justify-content:space-between;align-items:center}#how h2{font-size:18px}
-#how ol{margin:4px 0 0;padding-left:20px}
-#howX{width:44px;height:44px;margin:-8px -10px -8px 0;border:0;background:none;font-size:24px;cursor:pointer}
-nav{position:fixed;left:0;right:0;bottom:0;display:flex;flex-wrap:wrap;justify-content:center;gap:10px;padding:10px var(--r) calc(16px + var(--b)) var(--l);pointer-events:none}
-nav>*{pointer-events:auto}
-@media(max-width:560px){nav{gap:8px}nav .btn{padding:10px 14px}nav .go{flex:1 0 100%}nav button{flex:1;white-space:nowrap}nav button svg{display:none}}
 #file{position:absolute;width:1px;height:1px;opacity:0}
 #toast{position:fixed;left:50%;top:calc(74px + var(--t));transform:translateX(-50%);background:var(--snow);color:var(--deep);font-weight:800;padding:10px 18px;border-radius:99px;z-index:30;text-align:center;max-width:calc(100% - 32px)}
 </style>
 <div id="stage"></div><div id="shade"></div><div id="labels" aria-hidden="true"></div>
 <header class="chrome">
-  <a class="btn" href="/nochebuena/">← Noche Buena</a><h1>Crayon Snowman Farm</h1>
+  <a class="btn" href="/nochebuena/">← Noche Buena</a><h1>Snowman Farm</h1>
   <button class="btn round" id="snd" aria-label="Sound" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18V6L7.500 9.500z"/><path id="sndOn" d="M15.500 9a4 4 0 010 6M18 6.500a8 8 0 010 11"/><path id="sndOff" d="M16 9.500l5 5M21 9.500l-5 5" hidden/></svg></button>
   <button class="btn round" id="fs" aria-label="Full screen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
 </header>
-<aside id="how" class="chrome">
-  <div><h2>Grow a snowman</h2><button id="howX" aria-label="Hide instructions">×</button></div>
-  <ol><li>Color a big snowman on paper.</li><li>Tap <b>Scan a snowman</b> and take its photo.</li><li>Pick a hat and plant it in the snow.</li></ol>
-</aside>
-<nav class="chrome">
-  <input type="file" id="file" accept="image/*">
-  <label for="file" class="btn go"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.500"/></svg>Scan a snowman</label>
-  <button class="btn" id="drawBtn"><svg viewBox="0 0 24 24"><path d="M4 20l4-1L19 8l-3-3L5 16z"/></svg>Draw on screen</button>
-  <button class="btn" id="listBtn">My snowmen <span id="count"></span></button>
-</nav>
+<input type="file" id="file" accept="image/*" tabindex="-1">
 
 <style>
 .sheet{position:fixed;inset:0;z-index:20;display:flex;align-items:flex-end;justify-content:center;background:rgba(6,12,36,.6)}
@@ -114,7 +98,6 @@ header a{text-decoration:none;color:inherit;white-space:nowrap}
 #qr{position:fixed;right:var(--r);bottom:calc(16px + var(--b));background:#fff;color:var(--deep);border-radius:16px;padding:10px;display:flex;align-items:center;gap:12px;font-weight:800;line-height:1.2}
 #qr img{width:104px;height:104px;display:block;image-rendering:pixelated}#qr span{width:112px}
 @media(max-width:1000px),(max-height:560px){#qr{display:none}}
-@media(min-width:1001px) and (max-width:1280px){nav{justify-content:flex-start}}
 #sendSheet .btn{min-height:60px;font-size:19px}
 </style>
 <div id="qr"><img id="qrImg" alt="QR code to send a snowman"><span>Scan to send your snowman here</span></div>
@@ -171,13 +154,19 @@ const ground=new THREE.Mesh(gg,new THREE.MeshLambertMaterial({color:0x3450b4,map
 const bulbs=[0xff4a3d,0xffd24a,0x4ee07c,0x5cb8ff].map(c=>new THREE.MeshBasicMaterial({color:new THREE.Color(c).convertSRGBToLinear(),fog:false})),bulbHue=bulbs.map(b=>b.color.clone()),bulbG=sph(.035,8,6);
 let bi=0;const bulb=(p,x,y,z,s=1)=>add(p,bulbG,bulbs[bi++%4],x,y,z).scale.setScalar(s);
 const snowM=std(0xdfe6ff,{emissive:0x5068c0,emissiveIntensity:.35}),wood=std(0x6a4632),red=std(0xb3261e,{emissive:0x5a0d08,emissiveIntensity:.5}),trim=std(0xf1ead8,{emissive:0x55503f,emissiveIntensity:.4}),lit=new THREE.MeshBasicMaterial({color:0xffd98a});
-{ // barn
-  const b=new THREE.Group();b.position.set(2.7,-.05,-5.6);b.rotation.y=-.32;scene.add(b);
-  const s=new THREE.Shape();[[-1.3,0],[1.3,0],[1.3,1.35],[.85,2],[0,2.45],[-.85,2],[-1.3,1.35]].forEach(([x,y],i)=>i?s.lineTo(x,y):s.moveTo(x,y));
-  add(b,new THREE.ExtrudeGeometry(s,{depth:2.4,bevelEnabled:false}),red,0,0,-2.4);
+const barn=new THREE.Group();
+{ // barn, hollow, with its doors swung open
+  const b=barn;b.position.set(2.7,-.05,-5.6);b.rotation.y=-.32;scene.add(b);
+  const shell=(w,h,d,z)=>{const s=new THREE.Shape();[[-1.3,0],[-w,0],[-w,h],[w,h],[w,0],[1.3,0],[1.3,1.35],[.85,2],[0,2.45],[-.85,2],[-1.3,1.35]].forEach(([x,y],i)=>i?s.lineTo(x,y):s.moveTo(x,y));add(b,new THREE.ExtrudeGeometry(s,{depth:d,bevelEnabled:false}),red,0,0,z)};
+  shell(.62,1.2,.08,-.08);shell(1.2,1.3,2.3,-2.4);
+  add(b,box(2.5,1.4,.06),std(0x6b2f1c,{emissive:0x5a2a10,emissiveIntensity:.5}),0,.68,-2.1);
+  add(b,box(2.4,.05,2.1),std(0xb58a45,{emissive:0x5a3c12,emissiveIntensity:.5}),0,.05,-1.15);
+  [[-.85,-1.7],[.8,-1.8]].forEach(([x,z])=>add(b,box(.55,.4,.4),std(0xd9a94a,{emissive:0x6a4710,emissiveIntensity:.5}),x,.27,z));
   [[-1.09,1.69,.86],[-.43,2.24,.49],[.43,2.24,-.49],[1.09,1.69,-.86]].forEach(([x,y,a],i)=>add(b,box(i%3?1.02:.86,.13,2.7),snowM,x,y+.04,-1.18,0,0,a));
-  add(b,box(1.06,1.1,.04),trim,0,.55,.02);add(b,box(.94,1.02,.05),red,0,.52,.03);
-  add(b,box(.08,1.35,.03),trim,0,.52,.06,0,0,.74);add(b,box(.08,1.35,.03),trim,0,.52,.06,0,0,-.74);
+  [-1,1].forEach(d=>{add(b,box(.07,1.24,.05),trim,d*.64,.62,.02);
+    const o=new THREE.Group();o.position.set(d*.66,0,.04);o.rotation.y=d*1.95;b.add(o); // door leaf
+    add(o,box(.6,1.18,.04),red,-d*.3,.6,0);[.05,1.15].forEach(y=>add(o,box(.6,.07,.06),trim,-d*.3,y,0));[.03,.57].forEach(x=>add(o,box(.06,1.18,.06),trim,-d*x,.6,0));add(o,box(.07,1.22,.055),trim,-d*.3,.6,0,0,0,.45)});
+  add(b,box(1.35,.07,.05),trim,0,1.23,.02);
   add(b,box(.52,.52,.04),trim,0,1.72,.02);add(b,box(.42,.42,.05),lit,0,1.72,.03);add(b,box(.04,.42,.06),trim,0,1.72,.03);add(b,box(.42,.04,.06),trim,0,1.72,.03);
   [-.95,.95].forEach(x=>{add(b,box(.36,.42,.04),trim,x,.85,.02);add(b,box(.27,.33,.05),lit,x,.85,.03)});
   const L=[[-1.36,1.38],[-.88,2.05],[0,2.52],[.88,2.05],[1.36,1.38]];
@@ -207,12 +196,12 @@ const sprouts=[];
   if(k===2){h.visible=false;add(g,cone(.05,.2,10),carrot,0,.14,0,PI);[-.4,0,.4].forEach(a=>add(g,cyl(.008,.012,.12,5),pineM,a*.06,.29,0,0,0,-a))}
 }});
 
-/* ---------- The two farmers and their mound ---------- */
+/* ---------- New snowmen grow at HOME; the two farmers build theirs inside the barn ---------- */
 const HOME={x:0,z:-1.25};
-const den=new THREE.Group();den.position.set(HOME.x,hgt(HOME.x,HOME.z),HOME.z);scene.add(den);sLight.position.set(HOME.x,.6,HOME.z+.4);
+const den=new THREE.Group();den.position.set(0,.06,-1);den.scale.setScalar(.8);barn.add(den);const bLight=new THREE.PointLight(0xffb060,2.2,3.2,1.5);bLight.position.set(0,1.1,-1.3);barn.add(bLight);sLight.position.set(HOME.x,.6,HOME.z+.4);
 const moundM=std(0xdfe6ff,{emissive:0xffc070,emissiveIntensity:.35});
 add(den,new THREE.SphereGeometry(.7,32,16,0,PI*2,0,PI/2),moundM,0,-.02,0).scale.set(1.2,.2,.8);
-const lump=add(den,sph(.2,24,16),moundM,0,.2,0);
+const lump=add(den,sph(.24,24,16),moundM,0,.26,0);add(lump,sph(.16,24,16),moundM,0,.33,0);
 const floorGlow=add(den,new THREE.PlaneGeometry(3.4,2.6),new THREE.MeshBasicMaterial({map:glow,blending:THREE.AdditiveBlending,transparent:true,depthWrite:false,opacity:.5}),0,.04,0,-PI/2);
 const skin=std(0xf09a60,{roughness:.7,emissive:0xc05020,emissiveIntensity:.45}),hairM=std(0x14141f),mitt=std(0xb5703c);
 function kid(hat,coatC,scarfC){
@@ -230,7 +219,7 @@ function kid(hat,coatC,scarfC){
   k.userData={up,h,arms:[arm(-1),arm(1)],joy:0};return k;
 }
 const kids=[kid(true,0x3b4a8c,0xc9503a),kid(false,0x8c3148,0xe0b23c)];
-kids[0].position.set(-.68,0,.02);kids[0].rotation.y=1.1;kids[1].position.set(.68,0,.05);kids[1].rotation.y=-1.15;den.add(...kids);
+kids[0].position.set(-.6,0,-.1);kids[0].rotation.y=1.1;kids[1].position.set(.6,0,-.08);kids[1].rotation.y=-1.15;den.add(...kids);
 
 /* ---------- Snowmen ---------- */
 // The drawing is projected straight onto the front, so paper position = snowman position.
@@ -287,11 +276,11 @@ let men=[],bx=3;
 const spot=()=>[(R()-.5)*2*bx,-2+R()*3.2];
 function addMan(rec,planted){
   const s={...buildSnowman(rec),rec,x:0,z:0,tx:0,tz:0,wait:R()*3,ph:R()*6,yaw:0,y:0,vy:0,spin:0,glow:0,wob:0,wave:0,grow:planted?0:1,show:planted?6:0};
-  if(planted){s.x=HOME.x;s.z=HOME.z;s.tx=(R()-.5)*1.6;s.tz=.7}else{for(let k=0;k<20;k++){[s.x,s.z]=spot();if(Math.hypot(s.x-HOME.x,s.z-HOME.z)>1.5&&men.every(o=>Math.hypot(o.x-s.x,o.z-s.z)>.9))break}s.tx=s.x;s.tz=s.z}
+  if(planted){s.x=HOME.x;s.z=HOME.z;s.tx=(R()-.5)*1.6;s.tz=.7}else{for(let k=0;k<20;k++){[s.x,s.z]=spot();if(men.every(o=>Math.hypot(o.x-s.x,o.z-s.z)>.9))break}s.tx=s.x;s.tz=s.z}
   s.hit.userData.man=s;s.label=document.createElement('span');s.label.textContent=rec.name;$('labels').append(s.label);
-  scene.add(s.g);men.push(s);$('count').textContent='('+men.length+')';return s;
+  scene.add(s.g);men.push(s);return s;
 }
-function removeMan(s){puff(s.x,.4,s.z,30);scene.remove(s.g);s.map.dispose();s.m.dispose();s.label.remove();men=men.filter(o=>o!==s);$('count').textContent='('+men.length+')';save()}
+function removeMan(s){puff(s.x,.4,s.z,30);scene.remove(s.g);s.map.dispose();s.m.dispose();s.label.remove();men=men.filter(o=>o!==s);save()}
 function save(){if(LIVE)return true;try{localStorage.setItem(KEY,JSON.stringify(men.map(s=>s.rec)));return true}catch(e){return false}}
 
 /* ---------- Snow, sparkles, puffs, snowballs ---------- */
@@ -361,7 +350,6 @@ function step(dt){
     s.vy-=8.5*dt;s.y+=s.vy*dt;if(s.y<0){s.y=0;s.vy=0}
     ['spin','glow','wob','wave','show'].forEach(k=>s[k]=Math.max(0,s[k]-dt*(k==='spin'?1.5:k==='show'?1:.7)));
     if(s.grow>=1){men.forEach(o=>{if(o===s||o.grow<1)return;const dx=s.x-o.x,dz=s.z-o.z,d=Math.hypot(dx,dz)||.01;if(d<.72){const p=(.72-d)*dt*2.5;s.x+=dx/d*p;s.z+=dz/d*p}});
-      const dx=s.x-HOME.x,dz=s.z-HOME.z,d=Math.hypot(dx,dz)||.01;if(d<1.25){const p=(1.3-d)*dt*2.6;s.x+=dx/d*p;s.z+=(dz/d+.4)*p}
       s.x=Math.max(-bx-.2,Math.min(bx+.2,s.x))}
   });
   fight-=dt;if(fight<0){fight=5+R()*6;const f=men.filter(s=>s.grow>=1),a=f[Math.floor(R()*f.length)],b=a&&rival(a);if(b)throwBall(a,b)}
@@ -380,7 +368,7 @@ function pose(){
     const o=Math.min(1,s.show);s.label.style.opacity=o;if(o>0){v3.set(s.x,1.38+s.y,s.z).project(cam);s.label.style.transform=`translate(${(v3.x*.5+.5)*innerWidth}px,${(-v3.y*.5+.5)*innerHeight}px) translate(-50%,-50%)`}
   });
   const pulse=.92+.06*Math.sin(t*1.4)+.03*Math.sin(t*3.7),busy=men.some(s=>s.grow<1);
-  sLight.intensity=5*pulse*(busy?1.6:1);floorGlow.material.opacity=.45*pulse;lump.visible=!busy;lump.scale.setScalar(.75+.25*Math.sin(t*.35)**2);
+  sLight.intensity=3.4*pulse*(busy?1.8:1);bLight.intensity=2.2*pulse;floorGlow.material.opacity=.45*pulse;lump.scale.setScalar(.75+.25*Math.sin(t*.35)**2);
   kids.forEach((k,i)=>{const u=k.userData;u.joy=Math.max(0,u.joy-.008);u.up.position.y=Math.sin(t*1.6+i*2)*.006+Math.abs(Math.sin(u.joy*14))*.16*Math.min(1,u.joy*2);u.up.rotation.x=.12;u.h.rotation.z=(i?-1:1)*(.12+Math.sin(t*.5+i)*.05);u.h.rotation.x=.18-u.joy*.3;
     u.arms.forEach((a,j)=>a.rotation.x=u.joy>0?-1.3*Math.min(1,u.joy*3)+.2:(i?.15:.3)+Math.max(0,Math.sin(t*2.6+j*PI+i))*.25)});
   sprouts.forEach((g,i)=>{g.rotation.z=Math.sin(t*1.3+i*1.7)*.07;g.scale.y=1+Math.max(0,Math.sin(t*.6+i*2.1))*.18});
@@ -447,9 +435,9 @@ $('rot').onclick=()=>{const w=work.width,h=work.height,c=mk(h,w),g=c.getContext(
 $('file').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)readPhoto(f)};
 $('plant').onclick=async()=>{
   const b=$('plant');wakeAudio();draft.name=$('nameIn').value.trim()||'Mystery Snowman';
-  if(!LIVE){if(men.length>=MAX)return toast('The farm holds '+MAX+' snowmen. Remove one in My snowmen first.');if(men.some(s=>s.grow<1))return toast('One is still growing. Try again in a second.');addMan({...draft},true);grow();closeAll();save();return toast(draft.name+' is growing on this device only.')}
+  if(!LIVE){if(men.length>=MAX)return toast('The farm holds '+MAX+' snowmen. ');if(men.some(s=>s.grow<1))return toast('One is still growing. Try again in a second.');addMan({...draft},true);grow();closeAll();save();return toast(draft.name+' is growing on this device only.')}
   b.disabled=true;b.textContent='Sending…';const rec={...draft};
-  try{await NB.snowman(rec);closeAll();$('how').hidden=true;toast(rec.name+' is on the way to the farm!')}
+  try{await NB.snowman(rec);closeAll();toast(rec.name+' is on the way to the farm!')}
   catch(e){toast(e.code==='wait'?'One at a time! Try again in '+e.s+' seconds.':e.code==='slow'?'The internet is slow. Keep this page open and it will send when it can.':"It didn't send. Check your internet and try again.")}
   b.disabled=false;b.textContent='Send to the farm';
 };
@@ -470,21 +458,18 @@ $('nameIn').onkeydown=e=>{if(e.key==='Enter')$('plant').click()};
   pad.onpointerdown=e=>{on=true;pad.setPointerCapture(e.pointerId);[lx,ly]=pt(e);line(lx,ly,lx+.1,ly)};
   pad.onpointermove=e=>{if(!on)return;const[x,y]=pt(e);line(lx,ly,x,y);lx=x;ly=y};
   pad.onpointerup=pad.onpointercancel=()=>on=false;
-  $('drawBtn').onclick=()=>$('drawSheet').hidden=false;
   $('drawDone').onclick=()=>{if(!used)return toast('Color something first.');const o=mk(TW,TH),q=o.getContext('2d');q.fillStyle='#fff';q.fillRect(0,0,TW,TH);q.drawImage(pad,0,0,TW,TH);closeAll();g.clearRect(0,0,W,H);used=false;openDress(o.toDataURL('image/jpeg',.85),false)};
 }
 
 /* ---------- List, sheets, sound, full screen ---------- */
-function list(){const ul=$('list');ul.textContent='';if(!men.length){const li=document.createElement('li');li.textContent='The field is empty. Scan a snowman to grow the first one.';ul.append(li)}
+function list(){const ul=$('list');ul.textContent='';if(!men.length){const li=document.createElement('li');li.textContent='The field is empty. Send a snowman to grow the first one.';ul.append(li)}
   men.forEach(s=>{const li=document.createElement('li'),c=mk(90,132),g=c.getContext('2d'),n=document.createElement('b'),b=document.createElement('button');outline(g,90,132);g.clip();g.drawImage(s.map.image,0,0,90,132);
     n.textContent=s.rec.name;if(s.rec.sample){const q=document.createElement('small');q.textContent=' (sample)';n.append(q)}
     b.className='chip';b.textContent='Remove';b.onclick=()=>{if(b.classList.contains('armed')){if(s.rec.key)NB.log(NB.SCORE,{k:'hide',id:s.rec.key}).catch(()=>toast("Couldn't remove it. Check your internet."));else{removeMan(s);list()}}else{b.classList.add('armed');b.textContent='Tap to confirm';setTimeout(()=>{b.classList.remove('armed');b.textContent='Remove'},3000)}};
     li.append(c,n,b);ul.append(li)})}
-$('listBtn').onclick=()=>{list();$('listSheet').hidden=false};
 const closeAll=()=>document.querySelectorAll('.sheet').forEach(s=>s.hidden=true);
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=closeAll);
 addEventListener('keydown',e=>{if(e.key==='Escape')closeAll();wake()});
-$('howX').onclick=()=>$('how').hidden=true;
 $('snd').onclick=()=>{sound=!sound;$('snd').setAttribute('aria-pressed',sound);$('sndOn').toggleAttribute('hidden',!sound);$('sndOff').toggleAttribute('hidden',sound);wakeAudio();if(sound)bells(3)};
 let idleT;const full=()=>document.fullscreenElement||document.webkitFullscreenElement;
 function wake(){document.body.classList.remove('idle');clearTimeout(idleT);if(full())idleT=setTimeout(()=>document.body.classList.add('idle'),4000)}
@@ -506,7 +491,8 @@ if(LIVE){
 }else{let saved=null;try{saved=JSON.parse(localStorage.getItem(KEY))}catch(e){}(Array.isArray(saved)?saved:SAMPLES).forEach(r=>addMan(r,false));toast("Couldn't reach the shared farm. Snowmen will stay on this device.")}
 try{const q=qrcode(0,'M');q.addData(location.origin+'/nochebuena/farm/#send');q.make();$('qrImg').src=q.createDataURL(6,2)}catch(e){$('qr').hidden=true}
 $('sendDraw').onclick=()=>{closeAll();$('drawSheet').hidden=false};
-const route=()=>{if(location.hash==='#send'){closeAll();$('sendSheet').hidden=false;$('how').hidden=true}};addEventListener('hashchange',route);route();
+// add #manage to the address to remove a snowman
+const route=()=>{if(location.hash==='#send'){closeAll();$('sendSheet').hidden=false}else if(location.hash==='#manage'){closeAll();list();$('listSheet').hidden=false}};addEventListener('hashchange',route);route();
 frame();
 }
 </script>
