@@ -18,6 +18,7 @@ window.Me = (() => {
   .tk p{margin:0;display:inline-flex;white-space:nowrap;will-change:transform;animation:tk linear infinite}
   .tk p span{display:inline-block;padding:0 20px;border-right:2px solid #4a3a30}
   .tk p i{font-style:normal;display:inline-grid;place-items:center;min-width:26px;height:26px;padding:0 4px;border-radius:99px;background:#fff;color:#120c08;font-size:15px;font-weight:900;line-height:1;margin-right:9px;vertical-align:middle;position:relative;top:-1px}.tk p strong{font-weight:900;margin-left:9px;color:#ffc845;font-size:20px}
+  .tk p .santa{background:#cf2130;color:#fff;font-weight:900}
   .tk p.still{animation:none}
   @keyframes tk{to{transform:translateX(-50%)}}
   @media(prefers-reduced-motion:reduce){.tk p{animation:none}.tk>div{overflow-x:auto}}
@@ -50,6 +51,7 @@ window.Me = (() => {
     if (!on.length) { mk('span', '', run, 'No points yet. Play a game to get on the board!'); run.className = 'still'; return; }
     let rank = 0, prev = null; const set = document.createDocumentFragment();
     on.forEach((p, i) => { if (p.n !== prev) { rank = i + 1; prev = p.n; } const s = mk('span'); mk('i', '', s, rank); s.append(p.name); mk('strong', '', s, p.n); set.append(s); });
+    set.append(mk('span', 'santa', null, '🎅 Santa doesn’t like cheating!'));
     run.append(set.cloneNode(true)); const w = run.offsetWidth || 1, times = Math.max(1, Math.ceil(lane.offsetWidth / w)); // fill the lane, then double it so the loop has no seam
     for (let i = 1; i < times * 2; i++) { const c = set.cloneNode(true); [...c.children].forEach(x => x.setAttribute('aria-hidden', 'true')); run.append(c); }
     run.style.animationDuration = w * times / 55 + 's';
