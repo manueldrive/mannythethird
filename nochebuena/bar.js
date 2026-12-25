@@ -56,7 +56,7 @@ window.Me = (() => {
   }
   function draw() {
     const ps = all(), m = me(); ticker(ps);
-    if (mode) { pt.textContent = ''; if (m) { pt.append('Playing for '); mk('b', '', pt, m.name); pt.append(' · ' + m.n + (m.n === 1 ? ' point' : ' points')); } else pt.append('Who are you playing for?'); sw.textContent = m ? 'Switch' : 'Pick your name'; }
+    if (mode) { pt.textContent = ''; if (m) { pt.append('Playing for '); mk('b', '', pt, m.name); pt.append(' · ' + m.n + (m.n === 1 ? ' point' : ' points')); } else pt.append("Who's playing?"); sw.textContent = m ? 'Switch' : 'Pick your name'; }
     if (mode === 'ask' && !m && loaded && pk.hidden && !pf.hidden) pick();
     const k = m ? m.id : ''; if (k !== was) { was = k; subs.forEach(f => f(m, true)); } else subs.forEach(f => f(m, false));
   }
