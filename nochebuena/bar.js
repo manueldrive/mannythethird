@@ -33,7 +33,7 @@ window.Me = (() => {
   .pk a{display:block;text-align:center;color:inherit;margin-top:18px;padding:10px}
   .tk[hidden],.pf[hidden],.pk[hidden]{display:none!important}`);
 
-  const tk = mk('aside', 'tk'); tk.setAttribute('aria-label', 'Scores'); const tag = mk('b', '', tk, 'SCORES'), lane = mk('div', '', tk), run = mk('p', '', lane);
+  const REST = window.FINAL ? 'FINAL' : 'SCORES', tk = mk('aside', 'tk'); tk.setAttribute('aria-label', 'Scores'); const tag = mk('b', '', tk, REST), lane = mk('div', '', tk), run = mk('p', '', lane);
   const pf = mk('div', 'pf'), pt = mk('span', '', pf), sw = mk('button', '', pf);
   const pk = mk('section', 'pk'); pk.hidden = true; mk('h2', '', pk, "Who's playing?"); const names = mk('div', '', pk), home = mk('a', '', pk, '← Noche Buena'); home.href = '/nochebuena/';
   document.body.append(tk, pk); if (mode) document.body.prepend(pf);
@@ -44,7 +44,7 @@ window.Me = (() => {
   let hitT;
   function ticker(ps) {
     const on = ps.filter(p => p.n > 0).sort((a, b) => b.n - a.n);
-    if (last && loaded) { const up = ps.find(p => p.n > (last.get(p.id) || 0)); if (up) { tag.textContent = '+' + (up.n - (last.get(up.id) || 0)) + ' ' + up.name.toUpperCase(); tag.classList.add('hit'); clearTimeout(hitT); hitT = setTimeout(() => { tag.textContent = 'SCORES'; tag.classList.remove('hit'); }, 3500); } }
+    if (last && loaded) { const up = ps.find(p => p.n > (last.get(p.id) || 0)); if (up) { tag.textContent = '+' + (up.n - (last.get(up.id) || 0)) + ' ' + up.name.toUpperCase(); tag.classList.add('hit'); clearTimeout(hitT); hitT = setTimeout(() => { tag.textContent = REST; tag.classList.remove('hit'); }, 3500); } }
     last = loaded ? new Map(ps.map(p => [p.id, p.n])) : null;
     const now = on.map(p => p.name + p.n).join('|') + innerWidth; if (now === shown) return; shown = now;
     run.textContent = ''; run.className = '';
