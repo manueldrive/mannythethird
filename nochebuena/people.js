@@ -10,6 +10,8 @@ window.tallyScores = log => {
   const p = new Map(), same = new Map(), found = new Set(), who = id => p.get(same.get(id) || id);
   [...PEOPLE.adults, ...PEOPLE.kids].forEach(name => { const id = 'seed-' + name.toLowerCase(); p.set(id, { id, name, n: 0 }); });
   [...log.keys()].sort().forEach(k => { const e = log.get(k);
+    // points tapped by hand, new players, removals and new rounds only count from the host's phone. Game points carry a game (g)
+    if (!e.host && (e.k === 'player' || e.k === 'drop' || e.k === 'zero' || (e.k === 'pt' && !e.g))) return;
     if (e.k === 'player') {
       const name = String(e.name || 'Player').slice(0, 16), old = [...p.values()].find(q => q.name.toLowerCase() === name.toLowerCase());
       if (old) same.set(k, old.id); else p.set(k, { id: k, name, n: 0 });  // same name twice is one person

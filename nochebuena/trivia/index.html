@@ -39,7 +39,7 @@ h2{font-size:clamp(23px,5.4vw,32px);line-height:1.2;font-weight:900;margin:0 0 1
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
 <script src="/nochebuena/net.js?v=3"></script>
-<script src="/nochebuena/people.js?v=4"></script>
+<script src="/nochebuena/people.js?v=5"></script>
 <script src="/nochebuena/bar.js?v=4" data-player="ask"></script>
 <script>
 {
@@ -85,7 +85,7 @@ const mix = (list, seed) => { let h = 2166136261; for (const c of seed) h = Math
 let mine = new Map(), open = false;
 function answered(id) {
   const out = new Map(); [...Me.log.keys()].sort().forEach(k => { const e = Me.log.get(k);
-    if (e.k === 'zero') out.clear(); else if (e.g === G && e.id === id && QS[e.q]) out.set(e.q, out.get(e.q) || e.k === 'pt'); });
+    if (e.k === 'zero' && e.host) out.clear(); else if (e.k === 'zero') return; else if (e.g === G && e.id === id && QS[e.q]) out.set(e.q, out.get(e.q) || e.k === 'pt'); });
   mine.forEach((ok, q) => { if (!out.has(q)) out.set(q, ok); }); return out;
 }
 const talk = window.speechSynthesis, hush = () => { if (talk) talk.cancel(); };
@@ -100,7 +100,7 @@ function show() {
     b.onclick = () => { if (open) return; open = true; hush(); const ok = t === Q[1]; mine.set(n, ok);
       [...$('opts').children].forEach(x => { x.disabled = true; x.className = x.textContent === Q[1] ? 'yes' : x === b ? 'no' : 'dim'; });
       $('say').textContent = ok ? 'Right! ' + WORTH[G] + ' points for ' + m.name + '.' : 'Not this time.'; $('next').hidden = false; $('next').textContent = left.length > 1 ? 'Next question' : 'See my score'; $('next').focus({ preventScroll: true }); $('next').scrollIntoView({ block: 'nearest' });
-      (ok ? Me.point({ g: G, q: n }) : Me.add({ k: 'ans', id: m.id, g: G, q: n })).catch(() => { if (ok) $('say').textContent = "Right! But the points didn't save. Add " + WORTH[G] + " on the scoreboard."; }); }; });
+      (ok ? Me.point({ g: G, q: n }) : Me.add({ k: 'ans', id: m.id, g: G, q: n })).catch(() => { if (ok) $('say').textContent = "Right! But the points didn't save. Tell Manny to add " + WORTH[G] + "."; }); }; });
 }
 $('next').onclick = () => { show(); scrollTo(0, 0); };
 let ready = false; Me.on((m, changed) => { if (changed) { mine = new Map(); show(); } else if (!open && m && !ready) show(); ready = true; });

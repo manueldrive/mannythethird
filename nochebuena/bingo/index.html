@@ -87,7 +87,7 @@ h1{font:400 clamp(26px,6vw,44px)/1.05 var(--title);margin:0}
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
 <script src="/nochebuena/net.js?v=3"></script>
-<script src="/nochebuena/people.js?v=4"></script>
+<script src="/nochebuena/people.js?v=5"></script>
 <script src="/nochebuena/bar.js?v=4" data-player="ask"></script>
 <script src="/nochebuena/qrcode.js"></script>
 <script>
@@ -139,7 +139,7 @@ function marks() {
 $('card').onclick = e => { const b = e.target.closest('button'); if (!b || !b.dataset.i) return; const i = +b.dataset.i;
   me.m = me.m.includes(i) ? me.m.filter(x => x !== i) : [...me.m, i]; save(PK, me); marks(); };
 const game = () => [...log.keys()].filter(k => log.get(k).k === 'new').sort().pop() || 'first';
-$('claim').onclick = () => { const p = Me.get(); if (!p) return; me.got = game(); save(PK, me); marks(); Me.point({ g: 'bingo' }).then(() => say('Point for ' + p.name + '!')).catch(() => say("The point didn't save. Add it on the scoreboard.")); };
+$('claim').onclick = () => { const p = Me.get(); if (!p) return; me.got = game(); save(PK, me); marks(); Me.point({ g: 'bingo' }).then(() => say('Point for ' + p.name + '!')).catch(() => say("The point didn't save. Tell Manny.")); };
 twice($('fresh'), 'Tap again for a new card', deal);
 
 /* ---- caller ---- */
