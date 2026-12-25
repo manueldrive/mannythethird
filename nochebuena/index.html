@@ -46,7 +46,19 @@ header p{margin:8px 0 0;font-size:19px}
 #board button{width:52px;height:52px;border:0;border-radius:50%;font-size:28px;font-weight:900;line-height:1;cursor:pointer;background:var(--gold);color:var(--ink)}
 #board button.less{background:none;color:var(--cream);width:44px}
 .edit #board button:not(.x){display:none}#board .x{display:none}.edit #board .x{display:block;width:auto;height:44px;padding:0 16px;border-radius:99px;font-size:16px}
-.mini #board button,.mini #add,.mini .tools{display:none!important}
+.mini #board,.mini #add,.mini .tools,#scores:not(.mini) #podium,#scores:not(.mini) #chase{display:none!important}
+#more{margin-top:12px;width:100%}@media(min-width:861px){#more{width:auto}}
+#podium{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:end;max-width:760px}
+#podium li{text-align:center;display:grid;gap:6px}
+#podium li:nth-child(1){order:2}#podium li:nth-child(2){order:1}#podium li:nth-child(3){order:3}
+#podium b{font-size:clamp(18px,5vw,28px);font-weight:900;line-height:1.1;overflow-wrap:anywhere}
+#podium .open{font-size:16px;font-weight:800;opacity:.8}
+#podium div{border-radius:16px 16px 0 0;color:var(--ink);padding:12px 4px;display:flex;flex-direction:column;align-items:center;justify-content:space-between}
+#podium li:nth-child(1) div{background:var(--gold);height:184px}#podium li:nth-child(2) div{background:#d5dde3;height:148px}#podium li:nth-child(3) div{background:#e0a070;height:122px}
+#podium i{font:400 clamp(28px,8vw,40px)/1 var(--title)}
+#podium strong{font-size:clamp(26px,7vw,36px);font-weight:900;line-height:1;font-variant-numeric:tabular-nums}#podium small{display:block;font-size:14px;font-weight:800;line-height:1.3;text-align:center}
+#chase{margin:0;max-width:760px;background:var(--leaf);border-radius:0 0 16px 16px;padding:14px 16px;font-size:18px;font-weight:800;text-align:center}
+#chase b{color:var(--gold);font-weight:900}
 #more{margin-top:12px;width:100%}@media(min-width:861px){.mini #board{grid-template-columns:repeat(3,minmax(0,1fr))}#more{width:auto}}
 #add{display:flex;gap:10px;margin-top:12px}
 #add input{flex:1;min-height:52px;border:2px solid var(--cream);border-radius:99px;background:none;padding:0 20px;font-size:17px}
@@ -76,7 +88,7 @@ header p{margin:8px 0 0;font-size:19px}
 </head>
 <body>
 <header><div class="wrap">
-  <div><h1>Noche Buena</h1><p>Games, snowmen and bragging rights.</p></div>
+  <div><h1>Noche Buena</h1><p>Three prizes tonight: 1st, 2nd and 3rd place!</p></div>
   <div id="flowers" aria-hidden="true"></div>
 </div></header>
 
@@ -85,6 +97,8 @@ header p{margin:8px 0 0;font-size:19px}
   <section id="scores" aria-labelledby="sh">
     <div class="head"><h2 id="sh">Scoreboard</h2><small id="net" role="status">Connecting…</small></div>
     <p id="empty">Add everyone who's playing. Then tap + each time someone wins a point.</p>
+    <ol id="podium"></ol>
+    <p id="chase" hidden></p>
     <ol id="board"></ol>
     <button class="btn line" id="more" type="button" aria-controls="board"></button>
     <form id="add"><input id="who" maxlength="16" placeholder="Player or team name" aria-label="Player or team name" autocomplete="off"><button class="btn">Add</button></form>
@@ -106,7 +120,7 @@ header p{margin:8px 0 0;font-size:19px}
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
 <script src="/nochebuena/net.js?v=3"></script>
 <script src="/nochebuena/people.js?v=2"></script>
-<script src="/nochebuena/bar.js?v=2" data-player="show"></script>
+<script src="/nochebuena/bar.js?v=3" data-player="show"></script>
 <script src="/nochebuena/qrcode.js"></script>
 <script>
 {
@@ -142,6 +156,16 @@ function send(entry) {
   log.set(String(Date.now()).padStart(15, '0') + Math.random(), entry); try { localStorage.setItem(KEY, JSON.stringify([...log])); } catch (e) {} draw();
 }
 const tally = () => tallyScores(log);  // names and scoring live in people.js
+// the three prize spots, and who's closest to taking one. Ties share a place
+const TH = ['1st', '2nd', '3rd'];
+function podium(ps) {
+  const up = ps.filter(p => p.n > 0).sort((a, b) => b.n - a.n), pts = n => n + (n === 1 ? ' point' : ' points'), at = p => up.findIndex(q => q.n === p.n);
+  $('podium').innerHTML = TH.map(() => '<li><b></b><div><i></i><span></span></div></li>').join('');
+  [...$('podium').children].forEach((li, i) => { const p = up[i], b = li.querySelector('b'); b.textContent = p ? p.name : 'Up for grabs'; b.className = p ? '' : 'open';
+    li.querySelector('i').textContent = TH[p ? at(p) : i]; if (p) li.querySelector('span').innerHTML = `<strong>${p.n}</strong><small>${p.n === 1 ? 'point' : 'points'}</small>`; });
+  const f = up[3]; $('chase').hidden = !f; if (!f) return; const gap = up[2].n - f.n;
+  $('chase').textContent = 'On the hunt: '; const b = document.createElement('b'); b.textContent = f.name; $('chase').append(b, ` with ${pts(f.n)}, ` + (gap ? `${gap} behind 3rd` : 'tied for ' + TH[at(f)]));
+}
 function draw() {
   const ps = tally(), top = Math.max(1, ...ps.map(p => p.n)), best = Math.max(0, ...ps.map(p => p.n));
   $('empty').hidden = ps.length > 0; $('tools').hidden = !ps.length; if (!ps.length) editing = false;
@@ -149,8 +173,8 @@ function draw() {
   const ol = $('board');
   $('scores').classList.toggle('mini', !all); $('more').hidden = !ps.length; $('more').textContent = all ? 'Show the top three' : 'Show everyone and add points';
   $('more').setAttribute('aria-expanded', all);
-  // top three by score, or everyone in a fixed order so a fast tapper never hits the wrong person
-  const rows = all ? ps : [...ps].sort((a, b) => b.n - a.n).slice(0, 3);
+  podium(ps);
+  const rows = ps;  // everyone in a fixed order, so a fast tapper never hits the wrong person
   [...ol.children].forEach(li => { if (!rows.some(p => p.id === li.dataset.id)) li.remove(); });
   rows.forEach((p, at) => {
     let li = [...ol.children].find(l => l.dataset.id === p.id);
