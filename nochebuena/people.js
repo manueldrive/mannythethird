@@ -4,7 +4,7 @@ window.PEOPLE = {
   kids: ['Sanaa', 'Naima', 'Gisselle', 'Chloe', 'Elian', 'Carolina', 'Miles', 'Adrian']
 };
 /* What a point entry is worth. Everything not listed here is worth 1 */
-window.WORTH = { trivia: 2 };
+window.WORTH = { trivia: 2, kidtrivia: 5 };
 /* Scores are a list of entries, replayed in order. Returns everyone playing: [{ id, name, n }] */
 window.tallyScores = log => {
   const p = new Map(), same = new Map(), found = new Set(), who = id => p.get(same.get(id) || id);
