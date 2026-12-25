@@ -38,8 +38,8 @@ h2{font-size:clamp(23px,5.4vw,32px);line-height:1.2;font-weight:900;margin:0 0 1
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
 <script src="/nochebuena/net.js?v=3"></script>
-<script src="/nochebuena/people.js"></script>
-<script src="/nochebuena/bar.js" data-player="ask"></script>
+<script src="/nochebuena/people.js?v=2"></script>
+<script src="/nochebuena/bar.js?v=2" data-player="ask"></script>
 <script>
 {
 const $ = i => document.getElementById(i);
@@ -81,8 +81,8 @@ function show() {
   mix(Q.slice(1), m.id + n).forEach(t => { const b = document.createElement('button'); b.textContent = t; $('opts').append(b);
     b.onclick = () => { if (open) return; open = true; const ok = t === Q[1]; mine.set(n, ok);
       [...$('opts').children].forEach(x => { x.disabled = true; x.className = x.textContent === Q[1] ? 'yes' : x === b ? 'no' : 'dim'; });
-      $('say').textContent = ok ? 'Right! Point for ' + m.name + '.' : 'Not this time.'; $('next').hidden = false; $('next').textContent = left.length > 1 ? 'Next question' : 'See my score'; $('next').focus({ preventScroll: true }); $('next').scrollIntoView({ block: 'nearest' });
-      (ok ? Me.point({ g: 'trivia', q: n }) : Me.add({ k: 'ans', id: m.id, g: 'trivia', q: n })).catch(() => { if (ok) $('say').textContent = "Right! But the point didn't save. Add it on the scoreboard."; }); }; });
+      $('say').textContent = ok ? 'Right! 2 points for ' + m.name + '.' : 'Not this time.'; $('next').hidden = false; $('next').textContent = left.length > 1 ? 'Next question' : 'See my score'; $('next').focus({ preventScroll: true }); $('next').scrollIntoView({ block: 'nearest' });
+      (ok ? Me.point({ g: 'trivia', q: n }) : Me.add({ k: 'ans', id: m.id, g: 'trivia', q: n })).catch(() => { if (ok) $('say').textContent = "Right! But the points didn't save. Add 2 on the scoreboard."; }); }; });
 }
 $('next').onclick = () => { show(); scrollTo(0, 0); };
 let ready = false; Me.on((m, changed) => { if (changed) { mine = new Map(); show(); } else if (!open && m && !ready) show(); ready = true; });
