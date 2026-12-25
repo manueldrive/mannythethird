@@ -152,6 +152,7 @@ const log = new Map();
 const HK = 'nb-host'; let host = false;
 if (location.hash === '#host-coquito27') { try { localStorage.setItem(HK, '1'); localStorage.setItem('nb-me', 'seed-manny'); } catch (e) {} history.replaceState(null, '', location.pathname); location.reload(); }
 const isHost = () => { try { return localStorage.getItem(HK) === '1' && (Me.get() || {}).id === 'seed-manny'; } catch (e) { return false; } };
+let hold = 0, holdT, order = [];
 let editing = false, all = false, armed = null, msgT;
 const say = m => { $('msg').textContent = m; $('msg').hidden = false; clearTimeout(msgT); msgT = setTimeout(() => $('msg').hidden = true, 3500); };
 if (!LIVE) try { (JSON.parse(localStorage.getItem(KEY)) || []).forEach(([k, v]) => log.set(k, v)); } catch (e) {}
@@ -180,7 +181,10 @@ function draw() {
   $('scores').classList.toggle('mini', !all); $('more').hidden = !ps.length; $('more').textContent = all ? 'Show the top three' : host ? 'Show everyone and add points' : 'Show everyone';
   $('more').setAttribute('aria-expanded', all);
   podium(ps);
-  const rows = ps;  // everyone in a fixed order, so a fast tapper never hits the wrong person
+  // high to low, but rows hold still while the host is tapping, so + never lands on the wrong person
+  let rows = [...ps].sort((a, b) => b.n - a.n);
+  if (Date.now() < hold) { const at = p => { const i = order.indexOf(p.id); return i < 0 ? 999 : i; }; rows = [...ps].sort((a, b) => at(a) - at(b)); }
+  order = rows.map(p => p.id);
   [...ol.children].forEach(li => { if (!rows.some(p => p.id === li.dataset.id)) li.remove(); });
   rows.forEach((p, at) => {
     let li = [...ol.children].find(l => l.dataset.id === p.id);
@@ -201,6 +205,7 @@ $('board').onclick = e => {
   const b = e.target.closest('button'); if (!b) return; const id = b.closest('li').dataset.id;
   if (b.className === 'x') return send({ k: 'drop', id });
   if (b.dataset.d === '-1' && b.closest('li').querySelector('output').textContent === '0') return;
+  hold = Date.now() + 4000; clearTimeout(holdT); holdT = setTimeout(draw, 4100);
   send({ k: 'pt', id, d: +b.dataset.d });
 };
 $('add').onsubmit = e => {
