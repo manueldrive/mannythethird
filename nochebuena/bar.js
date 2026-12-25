@@ -17,7 +17,7 @@ window.Me = (() => {
   .tk>div{flex:1;min-width:0;overflow:hidden;line-height:43px}
   .tk p{margin:0;display:inline-flex;white-space:nowrap;will-change:transform;animation:tk linear infinite}
   .tk p span{display:inline-block;padding:0 20px;border-right:2px solid #4a3a30}
-  .tk p i{font-style:normal;color:#ffc845;margin-right:7px}.tk p strong{font-weight:900;margin-left:9px;color:#ffc845;font-size:20px}
+  .tk p i{font-style:normal;display:inline-grid;place-items:center;min-width:26px;height:26px;padding:0 4px;border-radius:99px;background:#fff;color:#120c08;font-size:15px;font-weight:900;line-height:1;margin-right:9px;vertical-align:middle;position:relative;top:-1px}.tk p strong{font-weight:900;margin-left:9px;color:#ffc845;font-size:20px}
   .tk p.still{animation:none}
   @keyframes tk{to{transform:translateX(-50%)}}
   @media(prefers-reduced-motion:reduce){.tk p{animation:none}.tk>div{overflow-x:auto}}
