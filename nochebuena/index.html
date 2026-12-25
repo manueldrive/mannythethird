@@ -85,7 +85,8 @@ header p{margin:8px 0 0;font-size:19px}
 #collage figure:nth-child(1){rotate:-2.2deg}#collage figure:nth-child(2){rotate:1.8deg}#collage figure:nth-child(3){rotate:1.6deg}#collage figure:nth-child(4){rotate:-1.7deg}
 #collage .pic{flex:1;min-height:0;position:relative;overflow:hidden;background:#fff}
 #collage img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}#collage .art img{object-fit:contain}
-#collage figcaption{height:34px;line-height:34px;text-align:center;font-weight:900;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#collage figcaption{height:58px;flex:none;display:flex;flex-direction:column;justify-content:center;text-align:center;line-height:1.15;overflow:hidden}
+#collage figcaption b{font-weight:900;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#collage figcaption small{font-size:13px;font-weight:700;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 @media(max-width:860px){#collage{display:none}}
 #scores:not(.mini) #rest{display:none}
 #rest{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr))}
@@ -263,7 +264,7 @@ try { const q = qrcode(0, 'M'); q.addData(location.origin + '/nochebuena/'); q.m
 if (window.FINAL && LIVE && matchMedia('(min-width:861px)').matches) {
   const pics = new Map(), gone = new Set(), box = $('collage'), tiles = []; let deck = [], turn = 0;
   const jpg = v => typeof v === 'string' && v.startsWith('data:image/jpeg;base64,') && v.length > 1500;
-  const add = (k, v, art, slot) => { if (jpg(v.img)) pics.set(slot, { k, img: v.img, art, name: String(v.name || '').slice(0, 24) }); };  // same slot = a retake, newest wins
+  const add = (k, v, art, slot, about) => { if (jpg(v.img)) pics.set(slot, { k, img: v.img, art, about, name: String(v.name || '').slice(0, 24) }); };  // same slot = a retake, newest wins
   const next = () => {
     const up = new Set(tiles.map(t => t.k)), ok = q => pics.has(q) && !gone.has(pics.get(q).k) && !up.has(pics.get(q).k);
     for (let round = 0; round < 2; round++) {
@@ -271,7 +272,8 @@ if (window.FINAL && LIVE && matchMedia('(min-width:861px)').matches) {
       deck = [...pics.keys()].filter(ok); for (let i = deck.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [deck[i], deck[j]] = [deck[j], deck[i]]; }
     }
   };
-  const fill = (t, p) => { t.k = p.k; t.img.src = p.img; t.img.alt = p.name; t.pic.classList.toggle('art', p.art); t.cap.textContent = p.name; };
+  const fill = (t, p) => { t.k = p.k; t.img.src = p.img; t.img.alt = p.name + ': ' + p.about; t.pic.classList.toggle('art', p.art); t.cap.textContent = ''; const b = document.createElement('b'), s = document.createElement('small'); b.textContent = p.name; s.textContent = p.about; t.cap.append(b, s); };
+  const about = v => { const i = String(v.item || '').slice(0, 80); return v.hunt !== 'Pictionary' ? i : /^Drawing at/.test(i) ? 'Pictionary drawing' : 'Pictionary: ' + i; };
   const step = () => {
     if (tiles.length < 4) { const p = next(); if (!p) return; const f = document.createElement('figure'), t = { f, pic: document.createElement('div'), img: new Image(), cap: document.createElement('figcaption') };
       t.pic.className = 'pic'; t.pic.append(t.img); f.append(t.pic, t.cap); fill(t, p); tiles.push(t); box.append(f); box.hidden = false; box.parentElement.classList.add('pics'); return; }
@@ -280,8 +282,8 @@ if (window.FINAL && LIVE && matchMedia('(min-width:861px)').matches) {
   };
   NB.watch(NB.SCORE, (k, v) => { if (v.k === 'hide') { gone.add(v.id); tiles.forEach(t => { if (t.k === v.id) { const p = next(); if (p) fill(t, p); } }); } });
   Promise.all([
-    NB.watch(NB.HUNT, (k, v) => { if (v.k === 'photo') add(k, v, v.hunt === 'Pictionary', [v.hunt, v.name, v.item].join('|')); }),
-    NB.watch(NB.ORN, (k, v) => add(k, v, true, k)), NB.watch(NB.SNOW, (k, v) => add(k, v, true, k))
+    NB.watch(NB.HUNT, (k, v) => { if (v.k === 'photo') add(k, v, v.hunt === 'Pictionary', [v.hunt, v.name, v.item].join('|'), about(v)); }),
+    NB.watch(NB.ORN, (k, v) => add(k, v, true, k, 'Made an ornament')), NB.watch(NB.SNOW, (k, v) => add(k, v, true, k, 'Snowman on the farm'))
   ]).then(() => { for (let i = 0; i < 4; i++) step(); setInterval(step, 3000); });
 }
 }
