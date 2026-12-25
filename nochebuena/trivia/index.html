@@ -18,6 +18,7 @@ main{max-width:680px;margin:auto;padding:14px 14px 24px}
 :focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 #step{margin:18px 0 6px;font-weight:800}
 h2{font-size:clamp(23px,5.4vw,32px);line-height:1.2;font-weight:900;margin:0 0 16px;text-wrap:balance}
+#read{border:2px solid var(--cream);background:none;border-radius:99px;min-height:50px;padding:6px 22px;font-weight:900;margin:0 0 16px}
 #opts{display:grid;gap:10px}
 #opts button{min-height:62px;border:0;border-radius:18px;background:var(--cream);color:var(--ink);font-weight:800;font-size:19px;padding:10px 18px;text-align:left}
 #opts button:disabled{cursor:default}
@@ -30,21 +31,21 @@ h2{font-size:clamp(23px,5.4vw,32px);line-height:1.2;font-weight:900;margin:0 0 1
 </head>
 <body>
 <main>
-  <div class="top"><a class="back" href="/nochebuena/" aria-label="Back to Noche Buena">←</a><h1>Christmas Movie Trivia</h1></div>
-  <div id="quiz" hidden><p id="step"></p><h2 id="q"></h2><div id="opts"></div><p id="say" role="status"></p><button class="btn" id="next" hidden>Next question</button></div>
+  <div class="top"><a class="back" href="/nochebuena/" aria-label="Back to Noche Buena">←</a><h1 id="h">Christmas Movie Trivia</h1></div>
+  <div id="quiz" hidden><p id="step"></p><h2 id="q"></h2><button id="read" hidden>🔊 Read it to me</button><div id="opts"></div><p id="say" role="status"></p><button class="btn" id="next" hidden>Next question</button></div>
   <div id="done" hidden><strong id="score"></strong><p id="line"></p><p><a href="/nochebuena/">Play something else</a></p></div>
 </main>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
 <script src="/nochebuena/net.js?v=3"></script>
-<script src="/nochebuena/people.js?v=2"></script>
+<script src="/nochebuena/people.js?v=3"></script>
 <script src="/nochebuena/bar.js?v=4" data-player="ask"></script>
 <script>
 {
 const $ = i => document.getElementById(i);
 // The first choice is the right one; the page shuffles them. Add new questions at the end: answers are saved by position.
-const QS = [
+const BIG = [
   ['In Home Alone, where is the family flying when they forget Kevin?', 'Paris', 'London', 'Miami', 'Rome'],
   ["In Elf, which of these is one of Buddy's four main food groups?", 'Syrup', 'Marshmallows', 'Hot cocoa', 'Gingerbread'],
   ["What is the name of the Grinch's dog?", 'Max', 'Buddy', 'Zero', 'Sam'],
@@ -61,6 +62,17 @@ const QS = [
   ['In the 1947 Miracle on 34th Street, which store does Kris Kringle work for?', "Macy's", 'Sears', "Bloomingdale's", 'FAO Schwarz'],
   ['In A Charlie Brown Christmas, who tells the Christmas story from the Bible?', 'Linus', 'Lucy', 'Schroeder', 'Snoopy']
 ];
+// kids on the kids' list get these instead: six short ones, worth 5 points each
+const KID = [
+  ['What color is the Grinch?', 'Green', 'Red', 'Blue', 'Purple'],
+  ["What is the name of the Grinch's dog?", 'Max', 'Spot', 'Buddy', 'Rex'],
+  ['What kind of animal is Fred?', 'A reindeer', 'A cat', 'A bear', 'A pig'],
+  ['What does the Grinch dress up as?', 'Santa', 'An elf', 'A tree', 'A snowman'],
+  ['Who does Cindy Lou want Santa to help?', 'Her mom', 'Her teacher', 'Her cat', 'Her friend'],
+  ['Where do the Whos live?', 'Whoville', 'Toy Town', 'The North Pole', 'New York']
+];
+let QS = BIG, G = 'trivia', kid = false;
+const pickQuiz = m => { kid = !!m && PEOPLE.kids.includes(m.name); QS = kid ? KID : BIG; G = kid ? 'kidtrivia' : 'trivia'; $('h').textContent = kid ? 'Grinch Trivia' : 'Christmas Movie Trivia'; };
 // each person gets their own order, the same one every time, so neighbors can't copy
 const mix = (list, seed) => { let h = 2166136261; for (const c of seed) h = Math.imul(h ^ c.charCodeAt(0), 16777619); const a = [...list];
   for (let i = a.length - 1; i > 0; i--) { h = Math.imul(h ^ h >>> 15, 2246822507) ^ Math.imul(h ^ h >>> 13, 3266489909); const j = (h >>> 0) % (i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -69,20 +81,22 @@ const mix = (list, seed) => { let h = 2166136261; for (const c of seed) h = Math
 let mine = new Map(), open = false;
 function answered(id) {
   const out = new Map(); [...Me.log.keys()].sort().forEach(k => { const e = Me.log.get(k);
-    if (e.k === 'zero') out.clear(); else if (e.g === 'trivia' && e.id === id && QS[e.q]) out.set(e.q, out.get(e.q) || e.k === 'pt'); });
+    if (e.k === 'zero') out.clear(); else if (e.g === G && e.id === id && QS[e.q]) out.set(e.q, out.get(e.q) || e.k === 'pt'); });
   mine.forEach((ok, q) => { if (!out.has(q)) out.set(q, ok); }); return out;
 }
+const talk = window.speechSynthesis, hush = () => { if (talk) talk.cancel(); };
+$('read').onclick = () => { hush(); const u = new SpeechSynthesisUtterance($('q').textContent + ' ' + [...$('opts').children].map(b => b.textContent).join('. Or, ') + '?'); u.lang = 'en-US'; u.rate = .85; talk.speak(u); };
 function show() {
-  const m = Me.get(); if (!m) { $('quiz').hidden = $('done').hidden = true; return; }
+  const m = Me.get(); pickQuiz(m); hush(); if (!m) { $('quiz').hidden = $('done').hidden = true; return; }
   const got = answered(m.id), left = mix(QS.map((_, i) => i), m.id).filter(i => !got.has(i)); open = false;
   $('quiz').hidden = !left.length; $('done').hidden = !!left.length;
-  if (!left.length) { const n = [...got.values()].filter(Boolean).length; $('score').textContent = n + ' of ' + QS.length; $('line').textContent = m.name + ', ' + (n === QS.length ? 'you got every single one!' : n > 9 ? 'you know your Christmas movies!' : 'time for a movie marathon!'); return; }
-  const n = left[0], Q = QS[n]; $('step').textContent = 'Question ' + (got.size + 1) + ' of ' + QS.length; $('q').textContent = Q[0]; $('say').textContent = ''; $('next').hidden = true; $('opts').textContent = '';
+  if (!left.length) { const n = [...got.values()].filter(Boolean).length; $('score').textContent = n + ' of ' + QS.length; $('line').textContent = m.name + ', ' + (n === QS.length ? 'you got every single one!' : n > QS.length * .6 ? (kid ? 'you know the Grinch!' : 'you know your Christmas movies!') : 'time for a movie night!'); return; }
+  const n = left[0], Q = QS[n]; $('step').textContent = 'Question ' + (got.size + 1) + ' of ' + QS.length; $('q').textContent = Q[0]; $('say').textContent = ''; $('next').hidden = true; $('read').hidden = !kid || !talk; $('opts').textContent = '';
   mix(Q.slice(1), m.id + n).forEach(t => { const b = document.createElement('button'); b.textContent = t; $('opts').append(b);
-    b.onclick = () => { if (open) return; open = true; const ok = t === Q[1]; mine.set(n, ok);
+    b.onclick = () => { if (open) return; open = true; hush(); const ok = t === Q[1]; mine.set(n, ok);
       [...$('opts').children].forEach(x => { x.disabled = true; x.className = x.textContent === Q[1] ? 'yes' : x === b ? 'no' : 'dim'; });
-      $('say').textContent = ok ? 'Right! 2 points for ' + m.name + '.' : 'Not this time.'; $('next').hidden = false; $('next').textContent = left.length > 1 ? 'Next question' : 'See my score'; $('next').focus({ preventScroll: true }); $('next').scrollIntoView({ block: 'nearest' });
-      (ok ? Me.point({ g: 'trivia', q: n }) : Me.add({ k: 'ans', id: m.id, g: 'trivia', q: n })).catch(() => { if (ok) $('say').textContent = "Right! But the points didn't save. Add 2 on the scoreboard."; }); }; });
+      $('say').textContent = ok ? 'Right! ' + WORTH[G] + ' points for ' + m.name + '.' : 'Not this time.'; $('next').hidden = false; $('next').textContent = left.length > 1 ? 'Next question' : 'See my score'; $('next').focus({ preventScroll: true }); $('next').scrollIntoView({ block: 'nearest' });
+      (ok ? Me.point({ g: G, q: n }) : Me.add({ k: 'ans', id: m.id, g: G, q: n })).catch(() => { if (ok) $('say').textContent = "Right! But the points didn't save. Add " + WORTH[G] + " on the scoreboard."; }); }; });
 }
 $('next').onclick = () => { show(); scrollTo(0, 0); };
 let ready = false; Me.on((m, changed) => { if (changed) { mine = new Map(); show(); } else if (!open && m && !ready) show(); ready = true; });
