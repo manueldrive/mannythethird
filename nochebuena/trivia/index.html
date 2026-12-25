@@ -62,17 +62,21 @@ const BIG = [
   ['In the 1947 Miracle on 34th Street, which store does Kris Kringle work for?', "Macy's", 'Sears', "Bloomingdale's", 'FAO Schwarz'],
   ['In A Charlie Brown Christmas, who tells the Christmas story from the Bible?', 'Linus', 'Lucy', 'Schroeder', 'Snoopy']
 ];
-// kids on the kids' list get these instead: six short ones, worth 5 points each
+// kids on the kids' list get these instead: ten short ones, worth 5 points each
 const KID = [
   ['What color is the Grinch?', 'Green', 'Red', 'Blue', 'Purple'],
   ["What is the name of the Grinch's dog?", 'Max', 'Spot', 'Buddy', 'Rex'],
   ['What kind of animal is Fred?', 'A reindeer', 'A cat', 'A bear', 'A pig'],
   ['What does the Grinch dress up as?', 'Santa', 'An elf', 'A tree', 'A snowman'],
   ['Who does Cindy Lou want Santa to help?', 'Her mom', 'Her teacher', 'Her cat', 'Her friend'],
-  ['Where do the Whos live?', 'Whoville', 'Toy Town', 'The North Pole', 'New York']
+  ['Where do the Whos live?', 'Whoville', 'Toy Town', 'The North Pole', 'New York'],
+  ['How does Santa get into the house?', 'Down the chimney', 'Under the bed', 'In a big box', 'Up a tree'],
+  ["Who makes toys in Santa's shop?", 'Elves', 'Bears', 'Cats', 'Snowmen'],
+  ['What does Santa ride in?', 'A sleigh', 'A truck', 'A boat', 'A train'],
+  ['Which reindeer has a red nose?', 'Rudolph', 'Dasher', 'Comet', 'Dancer']
 ];
 let QS = BIG, G = 'trivia', kid = false;
-const pickQuiz = m => { kid = !!m && PEOPLE.kids.includes(m.name); QS = kid ? KID : BIG; G = kid ? 'kidtrivia' : 'trivia'; $('h').textContent = kid ? 'Grinch Trivia' : 'Christmas Movie Trivia'; };
+const pickQuiz = m => { kid = !!m && PEOPLE.kids.includes(m.name); QS = kid ? KID : BIG; G = kid ? 'kidtrivia' : 'trivia'; $('h').textContent = kid ? 'Grinch and Santa Trivia' : 'Christmas Movie Trivia'; };
 // each person gets their own order, the same one every time, so neighbors can't copy
 const mix = (list, seed) => { let h = 2166136261; for (const c of seed) h = Math.imul(h ^ c.charCodeAt(0), 16777619); const a = [...list];
   for (let i = a.length - 1; i > 0; i--) { h = Math.imul(h ^ h >>> 15, 2246822507) ^ Math.imul(h ^ h >>> 13, 3266489909); const j = (h >>> 0) % (i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -90,7 +94,7 @@ function show() {
   const m = Me.get(); pickQuiz(m); hush(); if (!m) { $('quiz').hidden = $('done').hidden = true; return; }
   const got = answered(m.id), left = mix(QS.map((_, i) => i), m.id).filter(i => !got.has(i)); open = false;
   $('quiz').hidden = !left.length; $('done').hidden = !!left.length;
-  if (!left.length) { const n = [...got.values()].filter(Boolean).length; $('score').textContent = n + ' of ' + QS.length; $('line').textContent = m.name + ', ' + (n === QS.length ? 'you got every single one!' : n > QS.length * .6 ? (kid ? 'you know the Grinch!' : 'you know your Christmas movies!') : 'time for a movie night!'); return; }
+  if (!left.length) { const n = [...got.values()].filter(Boolean).length; $('score').textContent = n + ' of ' + QS.length; $('line').textContent = m.name + ', ' + (n === QS.length ? 'you got every single one!' : n > QS.length * .6 ? (kid ? 'you know your Christmas stuff!' : 'you know your Christmas movies!') : 'time for a movie night!'); return; }
   const n = left[0], Q = QS[n]; $('step').textContent = 'Question ' + (got.size + 1) + ' of ' + QS.length; $('q').textContent = Q[0]; $('say').textContent = ''; $('next').hidden = true; $('read').hidden = !kid || !talk; $('opts').textContent = '';
   mix(Q.slice(1), m.id + n).forEach(t => { const b = document.createElement('button'); b.textContent = t; $('opts').append(b);
     b.onclick = () => { if (open) return; open = true; hush(); const ok = t === Q[1]; mine.set(n, ok);
