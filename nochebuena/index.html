@@ -46,7 +46,7 @@ header p{margin:8px 0 0;font-size:19px}
 #board button{width:52px;height:52px;border:0;border-radius:50%;font-size:28px;font-weight:900;line-height:1;cursor:pointer;background:var(--gold);color:var(--ink)}
 #board button.less{background:none;color:var(--cream);width:44px}
 .edit #board button:not(.x){display:none}#board .x{display:none}.edit #board .x{display:block;width:auto;height:44px;padding:0 16px;border-radius:99px;font-size:16px}
-.mini #board,.mini #add,.mini .tools,#scores:not(.mini) #podium,#scores:not(.mini) #chase{display:none!important}
+#scores:not(.host) #board button,#scores:not(.host) #add,#scores:not(.host) .tools,.mini #board,.mini #add,.mini .tools,#scores:not(.mini) #podium,#scores:not(.mini) #chase{display:none!important}
 #more{margin-top:12px;width:100%}@media(min-width:861px){#more{width:auto}}
 #podium{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:end;max-width:760px}
 #podium li{text-align:center;display:grid;gap:6px}
@@ -119,7 +119,7 @@ header p{margin:8px 0 0;font-size:19px}
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
 <script src="/nochebuena/net.js?v=3"></script>
-<script src="/nochebuena/people.js?v=4"></script>
+<script src="/nochebuena/people.js?v=5"></script>
 <script src="/nochebuena/bar.js?v=4" data-player="show"></script>
 <script src="/nochebuena/qrcode.js"></script>
 <script>
@@ -148,10 +148,15 @@ $('flowers').innerHTML = [128, 128, 128].map((s, i) => `<svg width="${s}" height
 /* ---- scoreboard: replay the shared list of entries ---- */
 const LIVE = !!(window.NB && NB.live), KEY = 'nochebuena2026';
 const log = new Map();
+// the host's phone opens a private link once, which unlocks the point buttons there while playing as Manny
+const HK = 'nb-host'; let host = false;
+if (location.hash === '#host-coquito27') { try { localStorage.setItem(HK, '1'); localStorage.setItem('nb-me', 'seed-manny'); } catch (e) {} history.replaceState(null, '', location.pathname); location.reload(); }
+const isHost = () => { try { return localStorage.getItem(HK) === '1' && (Me.get() || {}).id === 'seed-manny'; } catch (e) { return false; } };
 let editing = false, all = false, armed = null, msgT;
 const say = m => { $('msg').textContent = m; $('msg').hidden = false; clearTimeout(msgT); msgT = setTimeout(() => $('msg').hidden = true, 3500); };
 if (!LIVE) try { (JSON.parse(localStorage.getItem(KEY)) || []).forEach(([k, v]) => log.set(k, v)); } catch (e) {}
 function send(entry) {
+  if (!isHost()) return; entry = { ...entry, host: 1 };
   if (LIVE) return NB.log(NB.SCORE, entry).catch(e => say(e && e.code === 'slow' ? 'The internet is slow. That point will save when it can.' : "That didn't save. Check your internet and try again."));
   log.set(String(Date.now()).padStart(15, '0') + Math.random(), entry); try { localStorage.setItem(KEY, JSON.stringify([...log])); } catch (e) {} draw();
 }
@@ -167,11 +172,12 @@ function podium(ps) {
   $('chase').textContent = 'On the hunt: '; const b = document.createElement('b'); b.textContent = f.name; $('chase').append(b, ` with ${pts(f.n)}, ` + (gap ? `${gap} behind 3rd` : 'tied for ' + TH[at(f)]));
 }
 function draw() {
+  host = isHost(); $('scores').classList.toggle('host', host); if (!host) editing = false;
   const ps = tally(), top = Math.max(1, ...ps.map(p => p.n)), best = Math.max(0, ...ps.map(p => p.n));
   $('empty').hidden = ps.length > 0; $('tools').hidden = !ps.length; if (!ps.length) editing = false;
   $('scores').classList.toggle('edit', editing); $('edit').textContent = editing ? 'Done removing' : 'Remove a player';
   const ol = $('board');
-  $('scores').classList.toggle('mini', !all); $('more').hidden = !ps.length; $('more').textContent = all ? 'Show the top three' : 'Show everyone and add points';
+  $('scores').classList.toggle('mini', !all); $('more').hidden = !ps.length; $('more').textContent = all ? 'Show the top three' : host ? 'Show everyone and add points' : 'Show everyone';
   $('more').setAttribute('aria-expanded', all);
   podium(ps);
   const rows = ps;  // everyone in a fixed order, so a fast tapper never hits the wrong person
@@ -212,7 +218,7 @@ if (LIVE) {
   NB.watch(NB.SCORE, (k, v) => { log.set(k, v); draw(); }, k => { log.delete(k); draw(); });
   NB.status(on => $('net').textContent = on ? 'Live on every phone' : 'Connecting…');
 } else $('net').textContent = 'This device only';
-draw();
+draw(); Me.on((m, changed) => { if (changed) draw(); });
 try { const q = qrcode(0, 'M'); q.addData(location.origin + '/nochebuena/'); q.make(); $('qr').src = q.createDataURL(6, 2); } catch (e) { $('join').hidden = true; }
 }
 </script>
