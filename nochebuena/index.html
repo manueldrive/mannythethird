@@ -73,13 +73,20 @@ header p{margin:8px 0 0;font-size:19px}
 @media(max-width:860px){#join{display:none}}
 
 .over #join,.final #net{display:none}
-@media(min-width:861px){.over .top{grid-template-columns:minmax(0,1fr)}.final{width:100%;max-width:960px;margin:auto}}
+@media(min-width:861px){.over .top{grid-template-columns:minmax(0,1fr)}.over .top.pics{grid-template-columns:minmax(0,1.85fr) minmax(0,1fr);gap:36px;align-items:stretch}.pics .final #podium b{font-size:26px;gap:2px 16px}.pics .final #rest li{font-size:18px;padding-right:12px;gap:9px}.final{width:100%;max-width:960px;margin:auto}}
 .final #podium{max-width:none}.final #podium b span{display:block}.final #podium b{font-size:clamp(19px,5.4vw,40px)}
 .final #sh{font-size:clamp(34px,8vw,56px)}
 @media(min-width:861px){.over .pf{display:none}.over header{padding:14px 0}.over header .wrap{max-width:none;padding-inline:40px}.over header h1{font-size:52px}.over header p{font-size:22px;margin-top:2px}
 .over #flowers svg{width:84px;height:84px}.over #flowers svg:nth-child(2){margin-top:0}.over .top{max-width:none;padding:22px 40px 30px}.final{max-width:1180px}.final .head{justify-content:center;margin-bottom:8px}.final #sh{font-size:48px}
 .final #podium b{font-size:38px;display:flex;flex-wrap:wrap;justify-content:center;gap:2px 22px}
 .final #rest{grid-template-columns:repeat(3,minmax(0,1fr))}}
+#collage{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(200px,1fr));gap:16px;align-self:stretch}
+#collage figure{margin:0;background:var(--cream);color:var(--ink);padding:8px 8px 0;border-radius:6px;display:flex;flex-direction:column;box-shadow:0 6px 18px rgba(0,0,0,.35);transition:opacity .7s}
+#collage figure:nth-child(1){rotate:-2.2deg}#collage figure:nth-child(2){rotate:1.8deg}#collage figure:nth-child(3){rotate:1.6deg}#collage figure:nth-child(4){rotate:-1.7deg}
+#collage .pic{flex:1;min-height:0;position:relative;overflow:hidden;background:#fff}
+#collage img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}#collage .art img{object-fit:contain}
+#collage figcaption{height:34px;line-height:34px;text-align:center;font-weight:900;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:860px){#collage{display:none}}
 #scores:not(.mini) #rest{display:none}
 #rest{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr))}
 #rest li{display:flex;align-items:center;gap:12px;background:var(--leaf);border-radius:14px;padding:8px 16px 8px 10px;font-size:20px}
@@ -119,6 +126,7 @@ header p{margin:8px 0 0;font-size:19px}
     <form id="add"><input id="who" maxlength="16" placeholder="Player or team name" aria-label="Player or team name" autocomplete="off"><button class="btn">Add</button></form>
     <div class="tools" id="tools" hidden><button id="zero" type="button">Start a new round</button><button id="edit" type="button">Remove a player</button></div>
   </section>
+  <div id="collage" aria-label="Photos and drawings from tonight" hidden></div>
   <div id="join"><img id="qr" alt="QR code for this page"><p>Scan to open this page on your phone.</p></div>
 </div>
 <section class="games" aria-labelledby="gh"><div class="wrap">
@@ -250,6 +258,32 @@ if (LIVE) {
 } else $('net').textContent = 'This device only';
 draw(); Me.on((m, changed) => { if (changed) draw(); });
 try { const q = qrcode(0, 'M'); q.addData(location.origin + '/nochebuena/'); q.make(); $('qr').src = q.createDataURL(6, 2); } catch (e) { $('join').hidden = true; }
+
+/* ---- collage beside the final results: tonight's photos and drawings, four at a time. Uses the small copies, big screens only ---- */
+if (window.FINAL && LIVE && matchMedia('(min-width:861px)').matches) {
+  const pics = new Map(), gone = new Set(), box = $('collage'), tiles = []; let deck = [], turn = 0;
+  const jpg = v => typeof v === 'string' && v.startsWith('data:image/jpeg;base64,') && v.length > 1500;
+  const add = (k, v, art, slot) => { if (jpg(v.img)) pics.set(slot, { k, img: v.img, art, name: String(v.name || '').slice(0, 24) }); };  // same slot = a retake, newest wins
+  const next = () => {
+    const up = new Set(tiles.map(t => t.k)), ok = q => pics.has(q) && !gone.has(pics.get(q).k) && !up.has(pics.get(q).k);
+    for (let round = 0; round < 2; round++) {
+      while (deck.length) { const q = deck.pop(); if (ok(q)) return pics.get(q); }
+      deck = [...pics.keys()].filter(ok); for (let i = deck.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [deck[i], deck[j]] = [deck[j], deck[i]]; }
+    }
+  };
+  const fill = (t, p) => { t.k = p.k; t.img.src = p.img; t.img.alt = p.name; t.pic.classList.toggle('art', p.art); t.cap.textContent = p.name; };
+  const step = () => {
+    if (tiles.length < 4) { const p = next(); if (!p) return; const f = document.createElement('figure'), t = { f, pic: document.createElement('div'), img: new Image(), cap: document.createElement('figcaption') };
+      t.pic.className = 'pic'; t.pic.append(t.img); f.append(t.pic, t.cap); fill(t, p); tiles.push(t); box.append(f); box.hidden = false; box.parentElement.classList.add('pics'); return; }
+    const t = tiles[[0, 3, 1, 2][turn++ % 4]], p = next(); if (!p) return;
+    t.f.style.opacity = 0; setTimeout(() => { fill(t, p); t.f.style.opacity = 1; }, 700);
+  };
+  NB.watch(NB.SCORE, (k, v) => { if (v.k === 'hide') { gone.add(v.id); tiles.forEach(t => { if (t.k === v.id) { const p = next(); if (p) fill(t, p); } }); } });
+  Promise.all([
+    NB.watch(NB.HUNT, (k, v) => { if (v.k === 'photo') add(k, v, v.hunt === 'Pictionary', [v.hunt, v.name, v.item].join('|')); }),
+    NB.watch(NB.ORN, (k, v) => add(k, v, true, k)), NB.watch(NB.SNOW, (k, v) => add(k, v, true, k))
+  ]).then(() => { for (let i = 0; i < 4; i++) step(); setInterval(step, 3000); });
+}
 }
 </script>
 </body>
