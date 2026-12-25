@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Christmas Movie Trivia</title>
+<link rel="icon" href="/favicon.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Berkshire+Swash&family=Nunito:wght@600;800;900&display=swap">
+<style>
+:root{--green:#0c3d2e;--leaf:#14573f;--red:#cf2130;--cream:#fff3da;--gold:#ffc845;--ink:#23160f;--title:"Berkshire Swash",Georgia,serif;color-scheme:dark}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--green);color:var(--cream);font:700 18px/1.35 Nunito,ui-rounded,system-ui,sans-serif}
+button{font:inherit;color:inherit;cursor:pointer}
+main{max-width:680px;margin:auto;padding:14px 14px 24px}
+.top{display:flex;align-items:center;gap:14px}h1{font:400 clamp(25px,6.5vw,42px)/1.05 var(--title);margin:0}
+.back{color:inherit;text-decoration:none;font-weight:900;font-size:26px;width:44px;height:44px;display:grid;place-items:center;border-radius:50%;background:var(--leaf);flex:none}
+:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+#step{margin:18px 0 6px;font-weight:800}
+h2{font-size:clamp(23px,5.4vw,32px);line-height:1.2;font-weight:900;margin:0 0 16px;text-wrap:balance}
+#opts{display:grid;gap:10px}
+#opts button{min-height:62px;border:0;border-radius:18px;background:var(--cream);color:var(--ink);font-weight:800;font-size:19px;padding:10px 18px;text-align:left}
+#opts button:disabled{cursor:default}
+#opts .dim{opacity:.45}#opts .yes{background:var(--gold)}#opts .no{background:var(--red);color:#fff}
+#opts .yes::after{content:" ✓"}#opts .no::after{content:" ✗"}
+#say{min-height:27px;margin:14px 0;font-weight:900;font-size:20px}
+.btn{scroll-margin-bottom:64px;width:100%;min-height:60px;border:0;border-radius:99px;background:var(--gold);color:var(--ink);font-weight:900;font-size:20px}
+#done{text-align:center;padding-top:40px}#done strong{display:block;font:400 clamp(60px,18vw,110px)/1 var(--title)}#done a{color:inherit}
+</style>
+</head>
+<body>
+<main>
+  <div class="top"><a class="back" href="/nochebuena/" aria-label="Back to Noche Buena">←</a><h1>Christmas Movie Trivia</h1></div>
+  <div id="quiz" hidden><p id="step"></p><h2 id="q"></h2><div id="opts"></div><p id="say" role="status"></p><button class="btn" id="next" hidden>Next question</button></div>
+  <div id="done" hidden><strong id="score"></strong><p id="line"></p><p><a href="/nochebuena/">Play something else</a></p></div>
+</main>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+<script src="/nochebuena/net.js?v=3"></script>
+<script src="/nochebuena/people.js"></script>
+<script src="/nochebuena/bar.js" data-player="ask"></script>
+<script>
+{
+const $ = i => document.getElementById(i);
+// The first choice is the right one; the page shuffles them. Add new questions at the end: answers are saved by position.
+const QS = [
+  ['In Home Alone, where is the family flying when they forget Kevin?', 'Paris', 'London', 'Miami', 'Rome'],
+  ["In Elf, which of these is one of Buddy's four main food groups?", 'Syrup', 'Marshmallows', 'Hot cocoa', 'Gingerbread'],
+  ["What is the name of the Grinch's dog?", 'Max', 'Buddy', 'Zero', 'Sam'],
+  ['In The Polar Express, what does the boy ask for as the first gift of Christmas?', "A bell from Santa's sleigh", 'A toy train', 'A golden ticket', 'A snow globe'],
+  ['In A Christmas Story, what does Ralphie want for Christmas?', 'A BB gun', 'A bicycle', 'A puppy', 'A sled'],
+  ['In The Santa Clause, who plays the dad who turns into Santa?', 'Tim Allen', 'Will Ferrell', 'Steve Martin', 'Chevy Chase'],
+  ['In The Nightmare Before Christmas, which town is Jack Skellington from?', 'Halloween Town', 'Whoville', 'Christmas Town', 'Bedford Falls'],
+  ["In It's a Wonderful Life, what happens every time a bell rings?", 'An angel gets its wings', 'It starts to snow', 'A wish comes true', 'Santa takes off'],
+  ['What brings Frosty the Snowman to life?', 'A magic hat', 'A magic scarf', 'A carrot nose', 'A Christmas wish'],
+  ['In Christmas Vacation, what does Clark want to buy with his bonus?', 'A swimming pool', 'A new car', 'A trip to Hawaii', 'A bigger house'],
+  ['In Rudolph the Red-Nosed Reindeer, what does Hermey the elf want to be?', 'A dentist', 'A baker', 'A pilot', 'A singer'],
+  ['In The Muppet Christmas Carol, who plays Bob Cratchit?', 'Kermit the Frog', 'Fozzie Bear', 'Gonzo', 'Rowlf the Dog'],
+  ['In Jingle All the Way, which toy is the dad trying to find?', 'Turbo Man', 'Buzz Lightyear', 'Red Ryder', 'Robo Santa'],
+  ['In the 1947 Miracle on 34th Street, which store does Kris Kringle work for?', "Macy's", 'Sears', "Bloomingdale's", 'FAO Schwarz'],
+  ['In A Charlie Brown Christmas, who tells the Christmas story from the Bible?', 'Linus', 'Lucy', 'Schroeder', 'Snoopy']
+];
+// each person gets their own order, the same one every time, so neighbors can't copy
+const mix = (list, seed) => { let h = 2166136261; for (const c of seed) h = Math.imul(h ^ c.charCodeAt(0), 16777619); const a = [...list];
+  for (let i = a.length - 1; i > 0; i--) { h = Math.imul(h ^ h >>> 15, 2246822507) ^ Math.imul(h ^ h >>> 13, 3266489909); const j = (h >>> 0) % (i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+/* answers live with the scores, so a question counts once per person on any phone. A new round clears them */
+let mine = new Map(), open = false;
+function answered(id) {
+  const out = new Map(); [...Me.log.keys()].sort().forEach(k => { const e = Me.log.get(k);
+    if (e.k === 'zero') out.clear(); else if (e.g === 'trivia' && e.id === id && QS[e.q]) out.set(e.q, out.get(e.q) || e.k === 'pt'); });
+  mine.forEach((ok, q) => { if (!out.has(q)) out.set(q, ok); }); return out;
+}
+function show() {
+  const m = Me.get(); if (!m) { $('quiz').hidden = $('done').hidden = true; return; }
+  const got = answered(m.id), left = mix(QS.map((_, i) => i), m.id).filter(i => !got.has(i)); open = false;
+  $('quiz').hidden = !left.length; $('done').hidden = !!left.length;
+  if (!left.length) { const n = [...got.values()].filter(Boolean).length; $('score').textContent = n + ' of ' + QS.length; $('line').textContent = m.name + ', ' + (n === QS.length ? 'you got every single one!' : n > 9 ? 'you know your Christmas movies!' : 'time for a movie marathon!'); return; }
+  const n = left[0], Q = QS[n]; $('step').textContent = 'Question ' + (got.size + 1) + ' of ' + QS.length; $('q').textContent = Q[0]; $('say').textContent = ''; $('next').hidden = true; $('opts').textContent = '';
+  mix(Q.slice(1), m.id + n).forEach(t => { const b = document.createElement('button'); b.textContent = t; $('opts').append(b);
+    b.onclick = () => { if (open) return; open = true; const ok = t === Q[1]; mine.set(n, ok);
+      [...$('opts').children].forEach(x => { x.disabled = true; x.className = x.textContent === Q[1] ? 'yes' : x === b ? 'no' : 'dim'; });
+      $('say').textContent = ok ? 'Right! Point for ' + m.name + '.' : 'Not this time.'; $('next').hidden = false; $('next').textContent = left.length > 1 ? 'Next question' : 'See my score'; $('next').focus({ preventScroll: true }); $('next').scrollIntoView({ block: 'nearest' });
+      (ok ? Me.point({ g: 'trivia', q: n }) : Me.add({ k: 'ans', id: m.id, g: 'trivia', q: n })).catch(() => { if (ok) $('say').textContent = "Right! But the point didn't save. Add it on the scoreboard."; }); }; });
+}
+$('next').onclick = () => { show(); scrollTo(0, 0); };
+let ready = false; Me.on((m, changed) => { if (changed) { mine = new Map(); show(); } else if (!open && m && !ready) show(); ready = true; });
+// scores can arrive after the first question is up: skip ahead if this one was already answered
+Me.on(m => { if (m && !open && !$('quiz').hidden) { const n = QS.findIndex(q => q[0] === $('q').textContent); if (answered(m.id).has(n)) show(); } });
+}
+</script>
+</body>
+</html>

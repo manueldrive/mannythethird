@@ -45,6 +45,7 @@ nav{display:flex;justify-content:space-between}
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
 <script src="/nochebuena/net.js?v=3"></script>
 <script src="/nochebuena/people.js"></script>
+<script src="/nochebuena/bar.js" data-player="ask"></script>
 <script>
 // Photos go to the shared gallery at /nochebuena/gallery/
 const LIVE = !!(window.NB && NB.live);
@@ -104,13 +105,12 @@ async function shrink(file, sizes, max) {
 
 function render() {
   app.textContent = "";
+  const me = Me.get();
+  if (!me) return;
+  if (state.name !== me.name) { state.name = me.name; delete state.hunt; }
+  state.hunt = Object.keys(HUNTS).find(h => HUNTS[h].names.includes(me.name)) || state.hunt;
   const hunt = HUNTS[state.hunt];
   if (!hunt) return choose("Pick your hunt", Object.keys(HUNTS), h => state.hunt = h);
-  if (!state.name) {
-    choose("Who are you?", hunt.names, n => state.name = n);
-    el("button", "Back to hunts", app, "link").onclick = () => { delete state.hunt; save(); render(); };
-    return;
-  }
   const who = key();
   const done = state.done[who] ||= {};
   const count = hunt.items.filter(i => done[i]).length;
@@ -165,8 +165,8 @@ function render() {
       b.disabled = false;
     };
   }
-  el("button", "Not " + state.name + "? Switch player", app, "link").onclick = () => { delete state.name; delete state.hunt; msg.textContent = ""; save(); render(); };
 }
+Me.on((m, changed) => { if (changed) { msg.textContent = ""; render(); } });
 render();
 </script>
 </body>
