@@ -103,6 +103,7 @@ header p{margin:8px 0 0;font-size:19px}
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
 <script src="/nochebuena/net.js?v=3"></script>
 <script src="/nochebuena/people.js"></script>
+<script src="/nochebuena/bar.js" data-player="show"></script>
 <script src="/nochebuena/qrcode.js"></script>
 <script>
 {
@@ -115,6 +116,7 @@ const GAMES = [
   ['Pin the Nose', 'Go play in the hallway! Put on the blindfold, spin around, and stick your carrot on the snowman. Closest to the circle wins.', '', '/nochebuena/pin-the-nose.webp', ''],
   ['Christmas Bingo', 'Mark what gets called. First five in a row wins.', '/nochebuena/bingo/', '/nochebuena/bingo.webp', 'Get your card'],
   ['Christmas Pictionary', 'Pull a word and draw it. A right guess earns you a point.', '/nochebuena/pictionary/', '/nochebuena/pictionary.svg', 'Start drawing'],
+  ['Christmas Movie Trivia', 'One point for every right answer.', '/nochebuena/trivia/', '/nochebuena/trivia.svg', 'Start the quiz'],
   ['Snowman Farm', 'Color a snowman or ornament and send it in.', '/nochebuena/farm/#send', '/nochebuena/farm.webp', 'Go to the farm']
 ];
 $('grid').innerHTML = GAMES.map(([n, d, u, i, go]) => `<${u ? `a href="${u}"` : 'div'}><img src="${i}" alt="" loading="lazy"><strong>${n}</strong><span>${d}</span>${u ? `<em>${go}</em></a>` : '</div>'}`).join('');

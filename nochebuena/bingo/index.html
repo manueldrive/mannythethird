@@ -23,8 +23,9 @@ h1{font:400 clamp(26px,6vw,44px)/1.05 var(--title);margin:0}
 .link{background:none;border:0;min-height:44px;padding:0 4px;font-weight:800;text-decoration:underline;text-underline-offset:4px;color:inherit;display:inline-flex;align-items:center}
 .foot{display:flex;flex-wrap:wrap;gap:4px 22px;justify-content:center;margin-top:12px}
 
+.pf{margin:calc(-12px - env(safe-area-inset-top)) -12px 12px}
 /* player card */
-#play{max-width:min(600px,calc(100dvh - 190px));min-width:min(100%,340px);margin:auto}
+#play{max-width:min(600px,calc(100dvh - 290px));min-width:min(100%,340px);margin:auto}
 #now{display:flex;align-items:center;gap:12px;min-height:56px;background:var(--leaf);border-radius:16px;padding:6px 16px;margin-bottom:10px;font-weight:800}
 #now i{font-style:normal;font-size:34px;line-height:1}#now b{font-size:20px;font-weight:900}
 #card{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
@@ -37,6 +38,7 @@ h1{font:400 clamp(26px,6vw,44px)/1.05 var(--title);margin:0}
 #card .free::after{display:none}
 #card .win{background:var(--gold)!important;color:var(--ink)!important}
 #bingo{margin-top:10px;background:var(--gold);color:var(--ink);border-radius:16px;padding:10px 16px;text-align:center;font-weight:800}
+#claim{display:block;margin:10px auto 2px;background:var(--red);color:#fff}
 #bingo strong{display:block;font:400 40px/1.1 var(--title)}
 
 /* caller */
@@ -65,7 +67,7 @@ h1{font:400 clamp(26px,6vw,44px)/1.05 var(--title);margin:0}
   <div class="top"><a class="back" href="/nochebuena/" aria-label="Back to Noche Buena">←</a><h1>Christmas Bingo</h1></div>
   <div id="now" role="status">Tap a picture when you hear it.</div>
   <div id="card"></div>
-  <div id="bingo" role="status" hidden><strong>BINGO!</strong><span id="check"></span></div>
+  <div id="bingo" role="status" hidden><strong>BINGO!</strong><span id="check"></span><button class="btn" id="claim" hidden>Add my point</button></div>
   <div class="foot"><button class="link" id="fresh">New card</button><a class="link" href="#caller">I'm the caller</a></div>
 </main>
 <main id="call" hidden>
@@ -85,6 +87,8 @@ h1{font:400 clamp(26px,6vw,44px)/1.05 var(--title);margin:0}
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
 <script src="/nochebuena/net.js?v=3"></script>
+<script src="/nochebuena/people.js"></script>
+<script src="/nochebuena/bar.js" data-player="ask"></script>
 <script src="/nochebuena/qrcode.js"></script>
 <script>
 {
@@ -116,7 +120,7 @@ const PK = 'nb-bingo-card'; let me = load(PK);
 const LINES = []; for (let i = 0; i < 5; i++) { LINES.push([0, 1, 2, 3, 4].map(k => i * 5 + k), [0, 1, 2, 3, 4].map(k => k * 5 + i)); } LINES.push([0, 6, 12, 18, 24], [4, 8, 12, 16, 20]);
 function deal() {
   const d = ITEMS.map((_, i) => i); for (let i = d.length - 1; i > 0; i--) { const j = rnd(i + 1); [d[i], d[j]] = [d[j], d[i]]; }
-  const c = d.slice(0, 24); c.splice(12, 0, -1); me = { c, m: [12] }; save(PK, me); drawCard();
+  const c = d.slice(0, 24); c.splice(12, 0, -1); me = { c, m: [12], got: me && me.got }; save(PK, me); drawCard();
 }
 function drawCard() {
   $('card').innerHTML = me.c.map((n, i) => n < 0 ? '<button class="free" aria-pressed="true" disabled>Free</button>' : `<button data-i="${i}"><i aria-hidden="true">${ITEMS[n][0]}</i><span>${ITEMS[n][1]}</span></button>`).join('');
@@ -125,14 +129,17 @@ function drawCard() {
 function marks() {
   const on = new Set(me.m), won = LINES.filter(l => l.every(i => on.has(i))), win = new Set(won.flat()), called = calls();
   [...$('card').children].forEach((b, i) => { b.setAttribute('aria-pressed', on.has(i)); b.classList.toggle('win', win.has(i)); });
-  $('bingo').hidden = !won.length;
+  $('bingo').hidden = !won.length; $('claim').hidden = true;
   if (won.length) { // the best line is the one with the fewest pictures still to be called
     const left = won.map(l => l.map(i => me.c[i]).filter(n => n >= 0 && !called.includes(n))).sort((a, b) => a.length - b.length)[0];
     $('check').textContent = !called.length ? 'Shout it out!' : left.length ? 'Wait! Not called yet: ' + left.map(n => ITEMS[n][1]).join(', ') : 'All called. Shout it out!';
+    $('claim').hidden = !called.length || left.length > 0 || me.got === game();
   }
 }
 $('card').onclick = e => { const b = e.target.closest('button'); if (!b || !b.dataset.i) return; const i = +b.dataset.i;
   me.m = me.m.includes(i) ? me.m.filter(x => x !== i) : [...me.m, i]; save(PK, me); marks(); };
+const game = () => [...log.keys()].filter(k => log.get(k).k === 'new').sort().pop() || 'first';
+$('claim').onclick = () => { const p = Me.get(); if (!p) return; me.got = game(); save(PK, me); marks(); Me.point({ g: 'bingo' }).then(() => say('Point for ' + p.name + '!')).catch(() => say("The point didn't save. Add it on the scoreboard.")); };
 twice($('fresh'), 'Tap again for a new card', deal);
 
 /* ---- caller ---- */
@@ -155,7 +162,7 @@ function draw() {
   $('count').textContent = c.length + ' of ' + ITEMS.length + ' called';
   [...$('all').children].forEach((d, i) => d.classList.toggle('on', c.includes(i)));
 }
-function route() { const call = location.hash === '#caller'; $('call').hidden = !call; $('play').hidden = call; document.title = call ? 'Bingo Caller' : 'Christmas Bingo'; scrollTo(0, 0); }
+function route() { const call = location.hash === '#caller'; $('call').hidden = !call; $('play').hidden = call; Me.bar(!call); document.title = call ? 'Bingo Caller' : 'Christmas Bingo'; scrollTo(0, 0); }
 addEventListener('hashchange', route); route();
 if (me && me.c && me.c.length === 25) drawCard(); else deal();
 draw();
