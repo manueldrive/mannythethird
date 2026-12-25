@@ -44,17 +44,18 @@ nav{display:flex;justify-content:space-between}
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
 <script src="/nochebuena/net.js?v=3"></script>
+<script src="/nochebuena/people.js"></script>
 <script>
 // Photos go to the shared gallery at /nochebuena/gallery/
 const LIVE = !!(window.NB && NB.live);
 
 const HUNTS = {
  "Adult Hunt 2026": {
-  names: "Ama,Apa,Wela,Mr. T,Mrs. T,Derek,Jasmine,Ernst,Judy,Ben,Manny,Devin,Ray,Sarah,Sandra,Mike,Jali,Jennifer,Delaney".split(","),
+  names: PEOPLE.adults,
   items: ["Selfie with a pilón","A sweet treat","Two gifts in different wrapping papers","Two generations in one photo","A pup","Someone eating a candy cane","A child playing","Ama’s Christmas Tree","Coquito","A selfie with a kid","Our patio Snowman","Sarah & Ray’s Christmas Tree","Your Christmas dinner plate","The real reason for the season","Christmas Lights","Your favorite ornament","A Christmas Stocking","A Sarah Sips Coffee","A Cup of Cocoa","The Deerwalk Mailbox","A family photo on a wall somewhere","Somebody wearing glasses","Somebody wearing red","A selfie with Wela","A balloon","A bow","A Nutcracker","An Angel","Your name on the Naughty/Nice List","The Christmas Lights across the street","A Reindeer","Window Decorations","Peppermint","Front Door Wreath","Someone using their new gift"]
  },
  "Kids Hunt 2026": {
-  names: "Sanaa,Naima,Gisselle,Chloe,Elian,Carolina,Miles,Adrian".split(","),
+  names: PEOPLE.kids,
   items: ["A toy","A Christmas Tree","Two people talking","Food","Hot Cocoa","A Candy Cane","A present","A Snowman","The TV","Somebody wearing glasses","Somebody wearing red","A selfie with Wela","Somebody’s shoes","A Dog","A balloon","A bow","A Nutcracker","Your favorite ornament","An angel","A Reindeer","Window Decorations","Peppermint"],
   questions: ["How many robot stickers did you find in Ama’s side?","How many robot stickers did you find on Titi Sarah’s side?"]
  }

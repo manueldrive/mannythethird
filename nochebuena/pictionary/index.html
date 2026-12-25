@@ -9,7 +9,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Berkshire+Swash&family=Nunito:wght@800;900&display=swap">
 <style>
 :root{--green:#0c3d2e;--leaf:#14573f;--red:#cf2130;--cream:#fff3da;--gold:#ffc845;--ink:#23160f}
-*{box-sizing:border-box}
+*{box-sizing:border-box}[hidden]{display:none!important}
 html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none}
 body{height:100dvh;display:flex;flex-direction:column;background:var(--green);color:var(--cream);font:800 17px/1.3 Nunito,ui-rounded,system-ui,sans-serif;-webkit-user-select:none;user-select:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 button{font:inherit;color:inherit;cursor:pointer;border:0;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
@@ -25,19 +25,29 @@ canvas{display:block;width:100%;height:100%;touch-action:none;cursor:crosshair}
 #colors button{width:44px;height:44px;border-radius:50%;border:4px solid var(--green);box-shadow:0 0 0 2px var(--cream)}
 #colors button[aria-pressed=true]{box-shadow:0 0 0 5px var(--gold)}
 #erase[aria-pressed=true]{background:var(--gold);color:var(--ink)}
-dialog{border:0;border-radius:24px;background:var(--cream);color:var(--ink);padding:26px;text-align:center;width:min(440px,calc(100vw - 32px))}
-dialog::backdrop{background:rgba(6,24,18,.9)}
-dialog p{margin:0}
-#word{font:400 clamp(36px,10vw,54px)/1.1 "Berkshire Swash",Georgia,serif;margin:12px 0 22px}
-dialog .row{display:flex;gap:10px}dialog button{flex:1;min-height:54px;border-radius:99px;font-weight:900}
-#skip{background:none;box-shadow:inset 0 0 0 2px var(--ink)}
+.top{padding-bottom:0}
+#me::after{content:" ▾"}
+#word{font:400 clamp(26px,7vw,40px)/1.1 "Berkshire Swash",Georgia,serif;flex:1 1 100%;text-align:center}
+#names{position:fixed;inset:0;background:var(--green);overflow:auto;z-index:3;padding:env(safe-area-inset-top) 0 calc(24px + env(safe-area-inset-bottom))}
+#names .top{justify-content:flex-start}h1{font:400 30px/1.1 "Berkshire Swash",Georgia,serif;margin:0}
+#list{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;padding:14px 12px;max-width:900px;margin:auto}
+#list .btn{background:var(--cream);color:var(--ink);min-height:54px;font-size:18px}
+#msg{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--cream);color:var(--ink);padding:12px 20px;border-radius:99px;width:max-content;max-width:calc(100% - 32px);text-align:center;z-index:4}
+@media(max-height:500px){#word{flex:0 1 auto}.bar{padding-block:5px}}
 </style>
 </head>
 <body>
-<div class="bar top"><a class="back" href="/nochebuena/" aria-label="Back to Noche Buena">←</a><button class="btn go" id="pull">Pull a word</button><button class="btn" id="clear">Clear</button></div>
+<div class="bar top"><a class="back" href="/nochebuena/" aria-label="Back to Noche Buena">←</a><button class="btn" id="me" aria-label="Switch player"></button><button class="btn" id="clear">Clear</button></div>
+<div class="bar" id="turn"><b id="word" role="status" hidden></b><button class="btn" id="pull">Pull a word</button><button class="btn go" id="got" hidden>They guessed it! +1</button></div>
 <div id="pad"><canvas id="c" aria-label="Drawing area"></canvas></div>
 <div class="bar"><div id="colors" role="group" aria-label="Color"></div><button class="btn" id="erase" aria-pressed="false">Eraser</button><button class="btn" id="undo">Undo</button></div>
-<dialog id="d"><p>Only the artist looks!</p><p id="word"></p><div class="row"><button id="skip">Different word</button><button class="go" id="ok">Hide and draw</button></div></dialog>
+<section id="names" hidden><div class="bar top"><a class="back" href="/nochebuena/" aria-label="Back to Noche Buena">←</a><h1>Who's drawing?</h1></div><div id="list"></div></section>
+<div id="msg" role="status" hidden></div>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+<script src="/nochebuena/net.js?v=3"></script>
+<script src="/nochebuena/people.js"></script>
 <script>
 {
 const $ = i => document.getElementById(i), c = $('c'), g = c.getContext('2d');
@@ -48,10 +58,30 @@ let used = []; try { used = JSON.parse(localStorage.getItem('nb-pictionary')) ||
 function pull() {
   let left = WORDS.filter(w => !used.includes(w)); if (!left.length) { used = []; left = WORDS; }
   const w = left[Math.floor(Math.random() * left.length)]; used.push(w); try { localStorage.setItem('nb-pictionary', JSON.stringify(used)); } catch (e) {}
-  $('word').textContent = w;
+  word = w; strokes = []; draw(); turn();
 }
-$('pull').onclick = () => { pull(); $('d').showModal(); }; $('skip').onclick = pull;
-$('ok').onclick = () => { $('d').close(); strokes = []; draw(); };
+let word = '';
+const turn = () => { $('word').textContent = word; $('word').hidden = $('got').hidden = !word; $('pull').textContent = word ? 'New word' : 'Pull a word'; $('pull').classList.toggle('go', !word); };
+$('pull').onclick = pull;
+
+/* who's drawing: the same people as the scoreboard, and points go straight onto it */
+const LIVE = !!(window.NB && NB.live), SK = 'nochebuena2026', log = new Map(); let me = null, msgT;
+const say = m => { $('msg').textContent = m; $('msg').hidden = false; clearTimeout(msgT); msgT = setTimeout(() => $('msg').hidden = true, 3500); };
+try { me = localStorage.getItem('nb-artist'); } catch (e) {}
+if (!LIVE) try { (JSON.parse(localStorage.getItem(SK)) || []).forEach(([k, v]) => log.set(k, v)); } catch (e) {}
+function people() {
+  const all = tallyScores(log), mine = all.find(p => p.id === me);
+  if (!mine) { me = null; $('names').hidden = false; } else $('me').textContent = mine.name + ' · ' + mine.n;
+  $('list').textContent = ''; all.forEach(p => { const b = document.createElement('button'); b.className = 'btn'; b.textContent = p.name; b.dataset.id = p.id; $('list').append(b); });
+}
+$('list').onclick = e => { const id = e.target.dataset.id; if (!id) return; if (id !== me) { word = ''; strokes = []; draw(); turn(); } me = id; try { localStorage.setItem('nb-artist', id); } catch (e) {} $('names').hidden = true; people(); };
+$('me').onclick = () => { $('names').hidden = false; $('names').scrollTop = 0; };
+$('got').onclick = () => {
+  const p = tallyScores(log).find(p => p.id === me); if (!p || !word) return; word = ''; turn(); const e = { k: 'pt', id: me, d: 1 };  // one point per word
+  if (LIVE) NB.log(NB.SCORE, e).catch(() => say("The point didn't save. Add it on the scoreboard."));
+  else { log.set(String(Date.now()).padStart(15, '0') + Math.random(), e); try { localStorage.setItem(SK, JSON.stringify([...log])); } catch (e) {} people(); }
+  say('Point for ' + p.name + '!');
+};
 
 /* drawing: strokes are kept, so turning the phone or undoing redraws them */
 let strokes = [], cur = null, color = '#1b1b1b', erasing = false, W = 1, H = 1;
@@ -73,7 +103,8 @@ const mark = () => { $('erase').setAttribute('aria-pressed', erasing); [...$('co
 $('colors').onclick = e => { if (e.target.dataset.c) { color = e.target.dataset.c; erasing = false; mark(); } };
 $('erase').onclick = () => { erasing = !erasing; mark(); };
 $('undo').onclick = () => { strokes.pop(); draw(); }; $('clear').onclick = () => { strokes = []; draw(); };
-mark();
+mark(); turn(); people();
+if (LIVE) NB.watch(NB.SCORE, (k, v) => { log.set(k, v); people(); }, k => { log.delete(k); people(); });
 }
 </script>
 </body>
