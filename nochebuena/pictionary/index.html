@@ -28,13 +28,12 @@ canvas{display:block;width:100%;height:100%;touch-action:none;cursor:crosshair}
 .top{padding-bottom:0}
 #word{font:400 clamp(26px,7vw,40px)/1.1 "Berkshire Swash",Georgia,serif;flex:1 1 100%;text-align:center}
 @media(max-height:500px){#word{flex:0 1 auto}.bar{padding-block:5px}}
-#keep:disabled{opacity:.7}
 #msg{position:fixed;left:50%;transform:translateX(-50%);background:var(--cream);color:var(--ink);padding:12px 20px;border-radius:99px;width:max-content;max-width:calc(100% - 32px);text-align:center}
 </style>
 </head>
 <body>
-<div class="bar top"><a class="back" href="/nochebuena/" aria-label="Back to Noche Buena">←</a><button class="btn" id="clear">Clear</button></div>
-<div class="bar" id="turn"><b id="word" role="status" hidden></b><button class="btn" id="pull">Pull a word</button><button class="btn go" id="keep" hidden>Send to gallery</button></div>
+<div class="bar top"><a class="back" id="back" href="/nochebuena/" aria-label="Back to Noche Buena">←</a><button class="btn" id="clear">Clear</button></div>
+<div class="bar" id="turn"><b id="word" role="status" hidden></b><button class="btn" id="pull">Pull a word</button></div>
 <div id="msg" role="status" hidden></div>
 <div id="pad"><canvas id="c" aria-label="Drawing area"></canvas></div>
 <div class="bar"><div id="colors" role="group" aria-label="Color"></div><button class="btn" id="erase" aria-pressed="false">Eraser</button><button class="btn" id="undo">Undo</button></div>
@@ -54,7 +53,7 @@ let used = []; try { used = JSON.parse(localStorage.getItem('nb-pictionary')) ||
 function pull() {
   let left = WORDS.filter(w => !used.includes(w)); if (!left.length) { used = []; left = WORDS; }
   const w = left[Math.floor(Math.random() * left.length)]; used.push(w); try { localStorage.setItem('nb-pictionary', JSON.stringify(used)); } catch (e) {}
-  word = w; strokes = []; draw(); turn();
+  finish(); word = w; strokes = []; dirty = false; draw(); turn();
 }
 let word = '';
 const turn = () => { $('word').textContent = word; $('word').hidden = !word; $('pull').textContent = word ? 'New word' : 'Pull a word'; $('pull').classList.toggle('go', !word); };
@@ -62,25 +61,29 @@ $('pull').onclick = pull;
 
 /* finished drawings go to the photo gallery with the artist's name */
 let msgT; const say = m => { $('msg').textContent = m; $('msg').hidden = false; clearTimeout(msgT); msgT = setTimeout(() => $('msg').hidden = true, 4000); };
-let first = true, busy = false, sent = null;
-Me.on((m, changed) => { if (!changed) return; if (!first) { word = ''; strokes = []; draw(); turn(); } first = false; });
-const keep = () => { const same = sent !== null && sent === strokes.length + word; $('keep').hidden = !strokes.length; $('keep').disabled = busy || same; $('keep').textContent = busy ? 'Sending…' : same ? 'Sent!' : 'Send to gallery'; };
+// They send themselves: after a pause, and before a new word, a clear, a new player or leaving. The gallery keeps the newest one for each word
+let artist = null, title = '', dirty = false, idle;
+Me.on((m, changed) => { if (!changed) return; if (artist) { finish(); word = ''; strokes = []; draw(); turn(); } artist = m && m.name; });
 function snap(size, square, max) { let out = ''; const f = Math.min(1, size / Math.max(c.width, c.height)), w = c.width * f, h = c.height * f, o = document.createElement('canvas'), x = o.getContext('2d');
   o.width = square ? size : w; o.height = square ? size : h; x.fillStyle = '#fff'; x.fillRect(0, 0, o.width, o.height); x.drawImage(c, (o.width - w) / 2, (o.height - h) / 2, w, h);
   for (const q of [.85, .7, .5, .3]) { out = o.toDataURL('image/jpeg', q); if (out.length < max) break; } return out; }
-$('keep').onclick = async () => {
-  const m = Me.get(); if (!m || busy || !strokes.length) return; if (!(window.NB && NB.live)) return say("Can't reach the gallery. Check your internet.");
-  const mark = strokes.length + word, item = word || 'Drawing at ' + new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }).replace(':', '.');
-  busy = true; keep();
-  try { await NB.photo({ hunt: 'Pictionary', name: m.name, item, thumb: snap(300, true, 24000), full: snap(1400, false, 145000) }); if (strokes.length + word === mark) sent = mark; say(m.name + "'s drawing is in the gallery!"); }
-  catch (e) { say("It didn't send. Check your internet and try again."); }
-  busy = false; keep();
-};
+const LIVE = !!(window.NB && NB.live);
+async function send(rec, tries) {
+  try { await NB.photo(rec); say('Saved to the gallery for ' + rec.name + '.'); }
+  catch (e) { if (tries > 1) { await new Promise(r => setTimeout(r, 5000)); return send(rec, tries - 1); } say("That drawing didn't reach the gallery. Check your internet."); }
+}
+function finish() { // takes the picture right away, so the pad can be cleared while it sends
+  clearTimeout(idle); if (!dirty || !artist || !LIVE || strokes.reduce((n, s) => n + s.p.length, 0) < 6) return Promise.resolve();
+  dirty = false; return send({ hunt: 'Pictionary', name: artist, item: word || title, thumb: snap(300, true, 24000), full: snap(1400, false, 145000) }, 3);
+}
+const touched = () => { dirty = true; clearTimeout(idle); idle = setTimeout(finish, 6000); };
+$('back').onclick = e => { if (!dirty) return; e.preventDefault(); Promise.race([finish(), new Promise(r => setTimeout(r, 4000))]).then(() => location.href = '/nochebuena/'); };
+document.addEventListener('visibilitychange', () => { if (document.hidden) finish(); });
 
 /* drawing: strokes are kept, so turning the phone or undoing redraws them */
 let strokes = [], cur = null, color = '#1b1b1b', erasing = false, W = 1, H = 1;
 const seg = (s, i) => { const a = s.p[Math.max(0, i - 1)], b = s.p[i]; g.strokeStyle = s.c; g.lineWidth = s.w; g.lineCap = g.lineJoin = 'round'; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1] + .01); g.stroke(); };
-function draw() { g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); strokes.forEach(s => s.p.forEach((_, i) => seg(s, i))); if (!strokes.length) sent = null; keep(); }
+function draw() { g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); strokes.forEach(s => s.p.forEach((_, i) => seg(s, i))); }
 function size() {
   const r = $('pad').getBoundingClientRect(), k = devicePixelRatio || 1, w = r.width, h = r.height; if (!w || !h) return;
   if (strokes.length) { const f = Math.min(w / W, h / H), x = (w - W * f) / 2, y = (h - H * f) / 2; strokes.forEach(s => { s.w *= f; s.p.forEach(p => { p[0] = p[0] * f + x; p[1] = p[1] * f + y; }); }); }
@@ -88,15 +91,15 @@ function size() {
 }
 new ResizeObserver(size).observe($('pad'));
 const at = e => { const r = c.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
-c.onpointerdown = e => { if (cur) return; c.setPointerCapture(e.pointerId); cur = { id: e.pointerId, c: erasing ? '#fff' : color, w: erasing ? 36 : 7, p: [at(e)] }; strokes.push(cur); seg(cur, 0); keep(); };
+c.onpointerdown = e => { if (cur) return; c.setPointerCapture(e.pointerId); cur = { id: e.pointerId, c: erasing ? '#fff' : color, w: erasing ? 36 : 7, p: [at(e)] }; if (!strokes.length) title = 'Drawing at ' + new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', second: '2-digit' }).replace(/:/g, '.'); strokes.push(cur); seg(cur, 0); clearTimeout(idle); };
 c.onpointermove = e => { if (!cur || e.pointerId !== cur.id) return; const m = e.getCoalescedEvents ? e.getCoalescedEvents() : []; (m.length ? m : [e]).forEach(q => { cur.p.push(at(q)); seg(cur, cur.p.length - 1); }); };
-c.onpointerup = c.onpointercancel = e => { if (cur && e.pointerId === cur.id) cur = null; };
+c.onpointerup = c.onpointercancel = e => { if (cur && e.pointerId === cur.id) { cur = null; touched(); } };
 const COLORS = [['Black', '#1b1b1b'], ['Red', '#e8322f'], ['Green', '#2fae5a'], ['Blue', '#2b6fff'], ['Yellow', '#ffc81e'], ['Brown', '#7a4a22']];
 $('colors').innerHTML = COLORS.map(([n, v]) => `<button style="background:${v}" data-c="${v}" aria-label="${n}"></button>`).join('');
 const mark = () => { $('erase').setAttribute('aria-pressed', erasing); [...$('colors').children].forEach(b => b.setAttribute('aria-pressed', !erasing && b.dataset.c === color)); };
 $('colors').onclick = e => { if (e.target.dataset.c) { color = e.target.dataset.c; erasing = false; mark(); } };
 $('erase').onclick = () => { erasing = !erasing; mark(); };
-$('undo').onclick = () => { strokes.pop(); draw(); }; $('clear').onclick = () => { strokes = []; draw(); };
+$('undo').onclick = () => { strokes.pop(); draw(); if (strokes.length) touched(); }; $('clear').onclick = () => { finish(); strokes = []; dirty = false; draw(); };
 mark(); turn();
 }
 </script>
