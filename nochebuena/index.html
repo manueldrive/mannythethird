@@ -111,12 +111,12 @@ const $ = i => document.getElementById(i);
 const GAMES = [
   ['Scavenger Hunt', 'Pick your name and snap a photo of each thing.', '/nochebuena/hunt/', '/nochebuena/hunt.svg', 'Start hunting'],
   ['Photo Gallery', "Everyone's scavenger hunt photos.", '/nochebuena/gallery/', '/nochebuena/gallery.svg', 'See photos'],
-  ['Pin the Nose', 'Blindfold on. Closest carrot to the circle wins.', '/nochebuena/pin-the-nose.pdf', '/nochebuena/pin-the-nose.webp', 'Print it'],
+  ['Pin the Nose', 'Go play in the hallway! Put on the blindfold, spin around, and stick your carrot on the snowman. Closest to the circle wins.', '', '/nochebuena/pin-the-nose.webp', ''],
   ['Christmas Bingo', 'Mark what gets called. First five in a row wins.', '/nochebuena/bingo/', '/nochebuena/bingo.webp', 'Get your card'],
   ['Christmas Pictionary', 'Pull a word and draw it. No talking!', '/nochebuena/pictionary.pdf', '/nochebuena/pictionary.svg', 'Print words'],
   ['Snowman Farm', 'Color a snowman or ornament and send it in.', '/nochebuena/farm/#send', '/nochebuena/farm.webp', 'Go to the farm']
 ];
-$('grid').innerHTML = GAMES.map(([n, d, u, i, go]) => `<a href="${u}"><img src="${i}" alt="" loading="lazy"><strong>${n}</strong><span>${d}</span><em>${go}</em></a>`).join('');
+$('grid').innerHTML = GAMES.map(([n, d, u, i, go]) => `<${u ? `a href="${u}"` : 'div'}><img src="${i}" alt="" loading="lazy"><strong>${n}</strong><span>${d}</span>${u ? `<em>${go}</em></a>` : '</div>'}`).join('');
 
 /* ---- poinsettias ---- */
 const petals = (n, r, w, c, o) => Array.from({ length: n }, (_, k) => `<path d="M0 0C${w} ${-r * .35} ${w * .8} ${-r * .75} 0 ${-r}C${-w * .8} ${-r * .75} ${-w} ${-r * .35} 0 0" fill="${c}" transform="rotate(${k * 360 / n + o})"/>`).join('');
