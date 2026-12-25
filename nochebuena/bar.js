@@ -43,7 +43,7 @@ window.Me = (() => {
   let hitT;
   function ticker(ps) {
     const on = ps.filter(p => p.n > 0).sort((a, b) => b.n - a.n);
-    if (last && loaded) { const up = ps.find(p => p.n > (last.get(p.id) || 0)); if (up) { tag.textContent = '+1 ' + up.name.toUpperCase(); tag.classList.add('hit'); clearTimeout(hitT); hitT = setTimeout(() => { tag.textContent = 'SCORES'; tag.classList.remove('hit'); }, 3500); } }
+    if (last && loaded) { const up = ps.find(p => p.n > (last.get(p.id) || 0)); if (up) { tag.textContent = '+' + (up.n - (last.get(up.id) || 0)) + ' ' + up.name.toUpperCase(); tag.classList.add('hit'); clearTimeout(hitT); hitT = setTimeout(() => { tag.textContent = 'SCORES'; tag.classList.remove('hit'); }, 3500); } }
     last = loaded ? new Map(ps.map(p => [p.id, p.n])) : null;
     const now = on.map(p => p.name + p.n).join('|') + innerWidth; if (now === shown) return; shown = now;
     run.textContent = ''; run.className = '';
@@ -68,5 +68,5 @@ window.Me = (() => {
   addEventListener('resize', soon); document.fonts && document.fonts.ready.then(() => { shown = ''; soon(); });
   if (LIVE) NB.watch(NB.SCORE, (k, v) => { log.set(k, v); soon(); }, k => { log.delete(k); soon(); }).then(() => { loaded = true; soon(); });
   setTimeout(draw, 0);
-  return { get: me, log, on: f => { subs.push(f); }, add, point: extra => add({ k: 'pt', id, d: 1, ...extra }), bar: v => { pf.hidden = !v; if (!v) pk.hidden = true; soon(); } };
+  return { get: me, log, loaded: () => loaded, on: f => { subs.push(f); }, add, point: extra => add({ k: 'pt', id, d: 1, ...extra }), bar: v => { pf.hidden = !v; if (!v) pk.hidden = true; soon(); } };
 })();

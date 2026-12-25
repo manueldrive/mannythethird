@@ -44,8 +44,8 @@ nav{display:flex;justify-content:space-between}
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
 <script src="/nochebuena/net.js?v=3"></script>
-<script src="/nochebuena/people.js"></script>
-<script src="/nochebuena/bar.js" data-player="ask"></script>
+<script src="/nochebuena/people.js?v=2"></script>
+<script src="/nochebuena/bar.js?v=2" data-player="ask"></script>
 <script>
 // Photos go to the shared gallery at /nochebuena/gallery/
 const LIVE = !!(window.NB && NB.live);
@@ -115,7 +115,7 @@ function render() {
   const done = state.done[who] ||= {};
   const count = hunt.items.filter(i => done[i]).length;
   el("h2", `${state.name}’s ${state.hunt}`);
-  el("div", `${count} of ${hunt.items.length} found`);
+  el("div", `${count} of ${hunt.items.length} found. 1 point for each photo.`);
   const bar = el("progress"); bar.max = hunt.items.length; bar.value = count;
   const list = el("ul");
   hunt.items.forEach(item => {
@@ -136,6 +136,7 @@ function render() {
         if (LIVE) await NB.photo({...data, thumb, full: await shrink(file, [1600, 1300, 1000, 700, 480], 145000)});
         done[item] = thumb; save();
         msg.textContent = (LIVE ? "Added to the gallery: " : "Saved on this phone only: ") + item;
+        credit();
       } catch(e) {
         msg.textContent = e && e.code ? "Photo not sent. " + why(e) + " Then try again." : "That photo didn’t work. Try another one.";
       }
@@ -166,6 +167,20 @@ function render() {
     };
   }
 }
+// 1 point for each item with a photo. Also catches up on photos from before points were added, or a point that didn't send
+const asked = new Set();
+function credit() {
+  const m = Me.get();
+  if (!m || !Me.loaded() || m.name !== state.name || !state.hunt) return;
+  const have = new Set([...Me.log.values()].filter(e => e.k === "pt" && e.g === "hunt" && e.id === m.id).map(e => e.item));
+  Object.keys(state.done[key()] || {}).forEach(item => {
+    const k = m.id + "|" + item;
+    if (have.has(item) || asked.has(k)) return;
+    asked.add(k);
+    Me.point({g: "hunt", item}).catch(() => { asked.delete(k); });
+  });
+}
+Me.on(credit);
 Me.on((m, changed) => { if (changed) { msg.textContent = ""; render(); } });
 render();
 </script>

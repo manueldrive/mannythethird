@@ -49,8 +49,8 @@ dialog button{min-height:48px;padding:6px 28px;border-radius:99px;border:0;backg
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
 <script src="/nochebuena/net.js?v=3"></script>
-<script src="/nochebuena/people.js"></script>
-<script src="/nochebuena/bar.js"></script>
+<script src="/nochebuena/people.js?v=2"></script>
+<script src="/nochebuena/bar.js?v=2"></script>
 <script>
 {
 const $ = i => document.getElementById(i), LIVE = !!(window.NB && NB.live);
@@ -73,22 +73,23 @@ function draw() {
   if (who && !n[who]) who = '';
   $('who').textContent = ''; [['', `Everyone (${all.length})`], ...Object.keys(n).sort().map(x => [x, `${x} (${n[x]})`])].forEach(([v, t]) => el('option', $('who'), t).value = v); $('who').value = who;
   $('bar').hidden = !all.length; $('empty').hidden = all.length > 0;
-  if (ready) $('empty').textContent = 'No photos yet. They show up here as people find things in the scavenger hunt.';
+  if (ready) $('empty').textContent = 'No photos yet. Scavenger hunt photos and Pictionary drawings show up here.';
   const show = all.filter(p => !who || p.name === who), manage = location.hash === '#manage', keep = new Set(show.map(p => p.key + manage));
   cards.forEach((f, k) => { if (!keep.has(k)) { f.remove(); cards.delete(k); } });
   show.forEach((p, i) => { let f = cards.get(p.key + manage); if (!f) { f = card(p, manage); cards.set(p.key + manage, f); }
     if ($('grid').children[i] !== f) $('grid').insertBefore(f, $('grid').children[i] || null); });
 }
 const soon = () => { if (!queued) { queued = true; requestAnimationFrame(draw); } };
+const label = p => p.hunt === 'Pictionary' ? p.item + ' (drawing)' : p.item;
 function card(p, manage) {
   const f = document.createElement('figure'), b = el('button', f, '', 'see'), i = el('img', b), c = el('figcaption', f);
-  i.src = p.img; i.alt = p.item; i.loading = 'lazy'; el('b', c, p.name); c.append(p.item); b.onclick = () => open(p);
+  i.src = p.img; i.alt = label(p); i.loading = 'lazy'; el('b', c, p.name); c.append(label(p)); b.onclick = () => open(p);
   if (manage) { const r = el('button', f, 'Remove', 'rm'); let armed = false; r.onclick = () => { if (!armed) { armed = true; r.textContent = 'Tap to confirm'; setTimeout(() => { armed = false; r.textContent = 'Remove'; }, 3500); return; }
     NB.log(NB.SCORE, { k: 'hide', id: p.key }).catch(() => say("Couldn't remove it. Check your internet.")); }; }
   return f;
 }
 let at = null;
-async function open(p) { at = p.key; $('bigImg').src = p.img; $('bigImg').alt = p.item; $('bigCap').textContent = p.name + ': ' + p.item; $('big').showModal();
+async function open(p) { at = p.key; $('bigImg').src = p.img; $('bigImg').alt = label(p); $('bigCap').textContent = p.name + ': ' + label(p); $('big').showModal();
   try { const f = await NB.full(p.key); if (jpg(f) && at === p.key) $('bigImg').src = f; } catch (e) {} }
 $('shut').onclick = () => $('big').close(); $('big').onclick = e => { if (e.target === $('big')) $('big').close(); };
 $('who').onchange = () => { who = $('who').value; draw(); }; addEventListener('hashchange', draw);
