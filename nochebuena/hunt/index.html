@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="/favicon.png">
+<title>Nochebuena Scavenger Hunt 2026</title>
+<link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--pine:#0f3d2e;--red:#a4161a;--snow:#fbfaf5;--gold:#e9b949;--ink:#17231e}
+*{box-sizing:border-box}
+body{margin:0;background:var(--pine);color:var(--snow);font:18px/1.4 Nunito,sans-serif}
+header{background:repeating-linear-gradient(45deg,var(--red) 0 18px,var(--snow) 18px 26px);padding:10px}
+h1{margin:0;background:var(--red);border:3px solid var(--gold);border-radius:12px;padding:14px;text-align:center;font:700 2.2rem/1.1 "Mountains of Christmas",cursive}
+main{max-width:560px;margin:auto;padding:16px}
+h2{color:var(--gold);font:700 1.8rem "Mountains of Christmas",cursive;margin:8px 0}
+button,.btn,input{font:inherit;border-radius:10px;border:0;padding:12px}
+button,.btn{cursor:pointer;background:var(--snow);color:var(--ink);font-weight:700}
+.stack button{display:block;width:100%;margin:10px 0}
+.link{background:none;color:var(--snow);text-decoration:underline;padding:8px 0}
+ul{list-style:none;padding:0}
+li{display:flex;align-items:center;gap:10px;background:var(--snow);color:var(--ink);border-radius:10px;padding:10px 12px;margin:8px 0}
+li span{flex:1}
+li.done{background:var(--gold)}
+.btn{background:var(--red);color:var(--snow);white-space:nowrap}
+.btn:focus-within,button:focus-visible{outline:3px solid var(--gold)}
+.btn input{position:absolute;opacity:0;width:1px;height:1px}
+progress{width:100%;accent-color:var(--gold)}
+label.q{display:block;margin:14px 0}
+label.q input{display:block;width:120px;margin:6px 0}
+#msg{position:sticky;bottom:0;background:var(--red);text-align:center;padding:10px}
+#msg:empty{display:none}
+li img{width:56px;height:56px;object-fit:cover;border-radius:8px;flex:none}
+.home{display:inline-block;color:var(--snow);font-weight:700;padding:10px 0}
+</style>
+</head>
+<body>
+<header><h1>Nochebuena Scavenger Hunt 2026</h1></header>
+<main><a class="home" href="/nochebuena/">← Noche Buena</a><div id="app"></div></main>
+<div id="msg" role="status"></div>
+<script>
+// Paste your Google Apps Script web app link between the quotes.
+// While it is blank, photos check items off on this phone and are not sent anywhere.
+const SCRIPT_URL = "";
+
+const HUNTS = {
+ "Adult Hunt 2026": {
+  names: "Ama,Apa,Wela,Mr. T,Mrs. T,Derek,Jasmine,Ernst,Judy,Ben,Manny,Devin,Ray,Sarah,Sandra,Mike,Jali,Jennifer,Delaney".split(","),
+  items: ["Selfie with a pilón","A sweet treat","Two gifts in different wrapping papers","Two generations in one photo","A pup","Someone eating a candy cane","A child playing","Ama’s Christmas Tree","Coquito","A selfie with a kid","Our patio Snowman","Sarah & Ray’s Christmas Tree","Your Christmas dinner plate","The real reason for the season","Christmas Lights","Your favorite ornament","A Christmas Stocking","A Sarah Sips Coffee","A Cup of Cocoa","The Deerwalk Mailbox","A family photo on a wall somewhere","Somebody wearing glasses","Somebody wearing red","A selfie with Wela","A balloon","A bow","A Nutcracker","An Angel","Your name on the Naughty/Nice List","The Christmas Lights across the street","A Reindeer","Window Decorations","Peppermint","Front Door Wreath","Someone using their new gift"]
+ },
+ "Kids Hunt 2026": {
+  names: "Sanaa,Naima,Gisselle,Chloe,Elian,Carolina,Miles,Adrian".split(","),
+  items: ["A toy","A Christmas Tree","Two people talking","Food","Hot Cocoa","A Candy Cane","A present","A Snowman","The TV","Somebody wearing glasses","Somebody wearing red","A selfie with Wela","Somebody’s shoes","A Dog","A balloon","A bow","A Nutcracker","Your favorite ornament","An angel","A Reindeer","Window Decorations","Peppermint"],
+  questions: ["How many robot stickers did you find in Ama’s side?","How many robot stickers did you find on Titi Sarah’s side?"]
+ }
+};
+
+const app = document.getElementById("app");
+const msg = document.getElementById("msg");
+let state = {done:{}, answers:{}};
+try { state = Object.assign(state, JSON.parse(localStorage.getItem("hunt2026"))); } catch(e) {}
+const save = () => { try { localStorage.setItem("hunt2026", JSON.stringify(state)); } catch(e) {} };
+const key = () => state.hunt + "|" + state.name;
+
+function el(tag, text, parent = app, cls) {
+  const e = document.createElement(tag);
+  if (text) e.textContent = text;
+  if (cls) e.className = cls;
+  parent.append(e);
+  return e;
+}
+
+function choose(title, options, pick) {
+  el("h2", title);
+  const box = el("div", "", app, "stack");
+  options.forEach(o => el("button", o, box).onclick = () => { pick(o); save(); render(); scrollTo(0,0); });
+}
+
+async function send(data) {
+  if (!SCRIPT_URL) return;
+  const res = await fetch(SCRIPT_URL, {method:"POST", body: JSON.stringify(data)});
+  const out = await res.json();
+  if (!out.ok) throw new Error(out.error);
+}
+
+async function shrink(file, size = 1800) {
+  const url = URL.createObjectURL(file);
+  const img = new Image();
+  img.src = url;
+  await img.decode();
+  const s = Math.min(1, size / Math.max(img.width, img.height));
+  const c = document.createElement("canvas");
+  c.width = img.width * s; c.height = img.height * s;
+  c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+  URL.revokeObjectURL(url);
+  return c.toDataURL("image/jpeg", .85).split(",")[1];
+}
+
+function render() {
+  app.textContent = "";
+  const hunt = HUNTS[state.hunt];
+  if (!hunt) return choose("Pick your hunt", Object.keys(HUNTS), h => state.hunt = h);
+  if (!state.name) {
+    choose("Who are you?", hunt.names, n => state.name = n);
+    el("button", "Back to hunts", app, "link").onclick = () => { delete state.hunt; save(); render(); };
+    return;
+  }
+  const who = key();
+  const done = state.done[who] ||= {};
+  const count = hunt.items.filter(i => done[i]).length;
+  el("h2", `${state.name}’s ${state.hunt}`);
+  el("div", `${count} of ${hunt.items.length} found`);
+  const bar = el("progress"); bar.max = hunt.items.length; bar.value = count;
+  const list = el("ul");
+  hunt.items.forEach(item => {
+    const li = el("li", "", list, done[item] ? "done" : "");
+    if (typeof done[item] === "string") { const t = el("img", "", li); t.src = done[item]; t.alt = ""; }
+    el("span", (done[item] ? "✓ " : "") + item, li);
+    const label = el("label", done[item] ? "Retake" : "Add photo", li, "btn");
+    const input = el("input", "", label);
+    input.type = "file"; input.accept = "image/*";
+    input.onchange = async () => {
+      const file = input.files[0];
+      if (!file) return;
+      const data = {hunt: state.hunt, name: state.name, item};
+      label.firstChild.textContent = SCRIPT_URL ? "Sending…" : "Saving…";
+      input.disabled = true;
+      try {
+        const thumb = "data:image/jpeg;base64," + await shrink(file, 200);
+        if (SCRIPT_URL) { data.photo = await shrink(file); await send(data); }
+        done[item] = thumb; save();
+        msg.textContent = (SCRIPT_URL ? "Photo sent: " : "Found: ") + item;
+      } catch(e) {
+        msg.textContent = SCRIPT_URL ? "Photo not sent. Please try again. " + e.message : "That photo didn’t work. Try another one.";
+      }
+      if (key() === who) { const y = scrollY; render(); scrollTo(0, y); }
+    };
+  });
+  if (hunt.questions) {
+    const a = state.answers[who] ||= [];
+    const form = el("form");
+    hunt.questions.forEach((q, i) => {
+      const label = el("label", q, form, "q");
+      const n = el("input", "", label);
+      n.type = "number"; n.min = 0; n.required = true; n.inputMode = "numeric";
+      n.value = a[i] ?? "";
+      n.oninput = () => { a[i] = n.value; save(); };
+    });
+    const b = el("button", SCRIPT_URL ? "Send answers" : "Save answers", form);
+    form.onsubmit = async ev => {
+      ev.preventDefault();
+      b.disabled = true;
+      try {
+        await send({hunt: state.hunt, name: state.name, answers: hunt.questions.map((q, i) => q + " " + a[i])});
+        msg.textContent = SCRIPT_URL ? "Answers sent!" : "Answers saved on this phone.";
+      } catch(e) {
+        msg.textContent = "Answers not sent. Please try again. " + e.message;
+      }
+      b.disabled = false;
+    };
+  }
+  el("button", "Not " + state.name + "? Switch player", app, "link").onclick = () => { delete state.name; delete state.hunt; msg.textContent = ""; save(); render(); };
+}
+render();
+</script>
+</body>
+</html>
