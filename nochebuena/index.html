@@ -123,7 +123,7 @@ const $ = i => document.getElementById(i);
 /* ---- games: add or remove a line to change the list ---- */
 const GAMES = [
   ['Pin the Nose', 'Blindfold on. Closest carrot to the circle wins.', '/nochebuena/pin-the-nose.pdf', '/nochebuena/pin-the-nose.webp', 'Print it'],
-  ['Christmas Bingo', 'Cover what gets called. First five in a row wins.', '/nochebuena/bingo.pdf', '/nochebuena/bingo.webp', 'Print cards'],
+  ['Christmas Bingo', 'Mark what gets called. First five in a row wins.', '/nochebuena/bingo/', '/nochebuena/bingo.webp', 'Get your card'],
   ['Christmas Pictionary', 'Pull a word and draw it. No talking!', '/nochebuena/pictionary.pdf', '/nochebuena/pictionary.svg', 'Print words']
 ];
 $('grid').innerHTML = GAMES.map(([n, d, u, i, go]) => `<a href="${u}"><img src="${i}" alt="" loading="lazy"><strong>${n}</strong><span>${d}</span><em>${go}</em></a>`).join('');

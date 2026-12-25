@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Christmas Bingo</title>
+<link rel="icon" href="/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Berkshire+Swash&family=Nunito:wght@600;800;900&display=swap">
+<style>
+:root{--green:#0c3d2e;--leaf:#14573f;--red:#cf2130;--cream:#fff3da;--gold:#ffc845;--ink:#23160f;--title:"Berkshire Swash",Georgia,serif;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;min-height:100vh;min-height:100dvh;background:var(--green);color:var(--cream);font:600 17px/1.35 Nunito,ui-rounded,system-ui,sans-serif;
+  padding:calc(12px + env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) calc(20px + env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+h1{font:400 clamp(26px,6vw,44px)/1.05 var(--title);margin:0}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.top{display:flex;align-items:center;gap:14px;margin:0 auto 12px}
+.back{color:inherit;text-decoration:none;font-weight:900;font-size:26px;width:44px;height:44px;display:grid;place-items:center;border-radius:50%;background:var(--leaf);flex:none}
+.btn{min-height:52px;padding:8px 22px;border:0;border-radius:99px;background:var(--gold);color:var(--ink);font-weight:900;font-size:18px}
+.link{background:none;border:0;min-height:44px;padding:0 4px;font-weight:800;text-decoration:underline;text-underline-offset:4px;color:inherit;display:inline-flex;align-items:center}
+.foot{display:flex;flex-wrap:wrap;gap:4px 22px;justify-content:center;margin-top:12px}
+
+/* player card */
+#play{max-width:min(600px,calc(100dvh - 190px));min-width:min(100%,340px);margin:auto}
+#now{display:flex;align-items:center;gap:12px;min-height:56px;background:var(--leaf);border-radius:16px;padding:6px 16px;margin-bottom:10px;font-weight:800}
+#now i{font-style:normal;font-size:34px;line-height:1}#now b{font-size:20px;font-weight:900}
+#card{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+#card button{position:relative;aspect-ratio:1;border:0;border-radius:12px;background:var(--cream);color:var(--ink);padding:2px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;overflow:hidden}
+#card i{font-style:normal;font-size:clamp(28px,8vw,50px);line-height:1.05}
+#card span{font-size:clamp(11px,2.9vw,15px);font-weight:800;line-height:1;white-space:nowrap}
+#card button[aria-pressed=true]{background:var(--red);color:#fff}
+#card button[aria-pressed=true]::after{content:"✓";position:absolute;top:3px;right:5px;font-size:15px;font-weight:900;line-height:1}
+#card .free{font:400 clamp(17px,4.8vw,30px)/1 var(--title)}
+#card .free::after{display:none}
+#card .win{background:var(--gold)!important;color:var(--ink)!important}
+#bingo{margin-top:10px;background:var(--gold);color:var(--ink);border-radius:16px;padding:10px 16px;text-align:center;font-weight:800}
+#bingo strong{display:block;font:400 40px/1.1 var(--title)}
+
+/* caller */
+#call{max-width:1240px;margin:auto}
+#stage{display:grid;gap:20px;grid-template-columns:minmax(0,1fr)}
+#big{background:var(--cream);color:var(--ink);border-radius:24px;padding:18px;text-align:center;display:grid;justify-items:center;align-content:center;gap:6px}
+#big i{font-style:normal;font-size:clamp(110px,24vh,230px);line-height:1.1}
+#big b{font:400 clamp(34px,6vw,64px)/1.1 var(--title)}
+#big.mix i,#big.mix b{opacity:.45}
+#next{width:100%;min-height:68px;font-size:24px;margin-top:12px}
+#next:disabled{opacity:.6}
+#count{margin:0 0 8px;font-weight:800}
+#all{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+#all div{background:var(--leaf);border-radius:12px;padding:6px 2px;text-align:center;display:grid;gap:2px;justify-items:center;align-content:center}
+#all i{font-style:normal;font-size:clamp(22px,3vw,36px);line-height:1.1;opacity:.35}
+#all span{font-size:clamp(11px,1.3vw,15px);font-weight:800;line-height:1.05;overflow-wrap:anywhere}
+#all .on{background:var(--gold);color:var(--ink)}#all .on i{opacity:1}
+#join{display:none;align-items:center;gap:14px;margin-top:14px;font-weight:800}#join img{width:112px;height:112px;border-radius:10px;image-rendering:pixelated}
+@media(min-width:860px){#stage{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr)}#join{display:flex}}
+@media(max-width:560px){#all{grid-template-columns:repeat(4,minmax(0,1fr))}#all span{font-size:13px}}
+#msg{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--cream);color:var(--ink);padding:12px 20px;border-radius:99px;font-weight:800;width:max-content;max-width:calc(100% - 32px);text-align:center;z-index:5}
+</style>
+</head>
+<body>
+<main id="play" hidden>
+  <div class="top"><a class="back" href="/nochebuena/" aria-label="Back to Noche Buena">←</a><h1>Christmas Bingo</h1></div>
+  <div id="now" role="status">Tap a picture when you hear it.</div>
+  <div id="card"></div>
+  <div id="bingo" role="status" hidden><strong>BINGO!</strong><span id="check"></span></div>
+  <div class="foot"><button class="link" id="fresh">New card</button><a class="link" href="#caller">I'm the caller</a></div>
+</main>
+<main id="call" hidden>
+  <div class="top"><a class="back" href="#" aria-label="Back to my card">←</a><h1>Bingo Caller</h1></div>
+  <div id="stage">
+    <div>
+      <div id="big" role="status"></div>
+      <button class="btn" id="next">Call the first one</button>
+      <div id="join"><img id="qr" alt="QR code to get a bingo card"><span>Scan to get your card</span></div>
+    </div>
+    <div><p id="count"></p><div id="all"></div><div class="foot"><button class="link" id="again">Start a new game</button></div></div>
+  </div>
+</main>
+<div id="msg" role="status" hidden></div>
+
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+<script src="/nochebuena/net.js?v=2"></script>
+<script src="/nochebuena/qrcode.js"></script>
+<script>
+{
+const $ = i => document.getElementById(i);
+// same 36 pictures as the printed cards, so paper and phone players can share a game. Keep the order: calls are saved by position.
+const ITEMS = '🎄 Tree|🎅 Santa|🤶 Mrs. Claus|🦌 Reindeer|⛄ Snowman|❄️ Snowflake|🎁 Gift|🔔 Bell|⭐ Star|🕯️ Candle|🧦 Stocking|🍪 Cookie|🥛 Milk|☕ Cocoa|👼 Angel|🏠 House|🛷 Sled|🧣 Scarf|🧤 Mittens|🎶 Carols|🔥 Fire|🍬 Candy|🎀 Bow|🐑 Sheep|🐪 Camel|👑 Crown|🧝 Elf|👶 Baby Jesus|🥥 Coconut|🍖 Ham|🌙 Moon|⛸️ Ice skate|💡 Lights|🧥 Coat|🎩 Top hat|🚂 Toy train'
+  .split('|').map(s => { const k = s.indexOf(' '); return [s.slice(0, k), s.slice(k + 1)]; });
+const rnd = n => { const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] % n; };
+const load = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
+const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+let msgT; const say = m => { $('msg').textContent = m; $('msg').hidden = false; clearTimeout(msgT); msgT = setTimeout(() => $('msg').hidden = true, 4000); };
+// second tap confirms, so nobody wipes a card by accident
+const twice = (b, ask, go) => { const was = b.textContent; let t = null; b.onclick = () => { if (t) { clearTimeout(t); t = null; b.textContent = was; go(); } else { b.textContent = ask; t = setTimeout(() => { t = null; b.textContent = was; }, 3500); } }; };
+
+/* ---- the game everyone shares: a list of calls. This device's own calls count right away, even offline ---- */
+const LIVE = !!(window.NB && NB.live), LIST = 'nochebuena2026bingo', CK = 'nb-bingo-calls';
+const log = new Map(), skip = new Set(); let mine = load(CK) || [], mixing = false;
+function calls() {
+  let out = [];
+  [...log.keys()].sort().forEach(k => { if (skip.has(k)) return; const e = log.get(k);
+    if (e.k === 'new') out = []; else if (e.k === 'call' && ITEMS[e.n] && !out.includes(e.n)) out.push(e.n); });
+  mine.forEach(n => { if (!out.includes(n)) out.push(n); });
+  return out;
+}
+const send = e => { if (LIVE) NB.log(LIST, e).catch(() => say("Phones aren't updating right now. Call it out loud.")); };
+
+/* ---- player ---- */
+const PK = 'nb-bingo-card'; let me = load(PK);
+const LINES = []; for (let i = 0; i < 5; i++) { LINES.push([0, 1, 2, 3, 4].map(k => i * 5 + k), [0, 1, 2, 3, 4].map(k => k * 5 + i)); } LINES.push([0, 6, 12, 18, 24], [4, 8, 12, 16, 20]);
+function deal() {
+  const d = ITEMS.map((_, i) => i); for (let i = d.length - 1; i > 0; i--) { const j = rnd(i + 1); [d[i], d[j]] = [d[j], d[i]]; }
+  const c = d.slice(0, 24); c.splice(12, 0, -1); me = { c, m: [12] }; save(PK, me); drawCard();
+}
+function drawCard() {
+  $('card').innerHTML = me.c.map((n, i) => n < 0 ? '<button class="free" aria-pressed="true" disabled>Free</button>' : `<button data-i="${i}"><i aria-hidden="true">${ITEMS[n][0]}</i><span>${ITEMS[n][1]}</span></button>`).join('');
+  marks();
+}
+function marks() {
+  const on = new Set(me.m), won = LINES.filter(l => l.every(i => on.has(i))), win = new Set(won.flat()), called = calls();
+  [...$('card').children].forEach((b, i) => { b.setAttribute('aria-pressed', on.has(i)); b.classList.toggle('win', win.has(i)); });
+  $('bingo').hidden = !won.length;
+  if (won.length) { // the best line is the one with the fewest pictures still to be called
+    const left = won.map(l => l.map(i => me.c[i]).filter(n => n >= 0 && !called.includes(n))).sort((a, b) => a.length - b.length)[0];
+    $('check').textContent = !called.length ? 'Shout it out!' : left.length ? 'Wait! Not called yet: ' + left.map(n => ITEMS[n][1]).join(', ') : 'All called. Shout it out!';
+  }
+}
+$('card').onclick = e => { const b = e.target.closest('button'); if (!b || !b.dataset.i) return; const i = +b.dataset.i;
+  me.m = me.m.includes(i) ? me.m.filter(x => x !== i) : [...me.m, i]; save(PK, me); marks(); };
+twice($('fresh'), 'Tap again for a new card', deal);
+
+/* ---- caller ---- */
+$('all').innerHTML = ITEMS.map(([e, n]) => `<div><i aria-hidden="true">${e}</i><span>${n}</span></div>`).join('');
+const show = n => { $('big').innerHTML = n === undefined ? '<i aria-hidden="true">🎄</i><b>Ready?</b>' : `<i aria-hidden="true">${ITEMS[n][0]}</i><b>${ITEMS[n][1]}</b>`; };
+$('next').onclick = () => {
+  const left = ITEMS.map((_, i) => i).filter(i => !calls().includes(i)); if (mixing || !left.length) return;
+  mixing = true; $('next').disabled = true; $('big').classList.add('mix');
+  const n = left[rnd(left.length)]; let k = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 9;
+  (function spin() { if (k-- > 0) { show(left[rnd(left.length)]); return setTimeout(spin, 90); }
+    mixing = false; $('big').classList.remove('mix'); mine.push(n); save(CK, mine); send({ k: 'call', n }); draw(); })();
+};
+twice($('again'), 'Tap again to clear every call', () => { log.forEach((_, k) => skip.add(k)); mine = []; save(CK, mine); send({ k: 'new' }); draw(); });
+
+function draw() {
+  const c = calls(), last = c[c.length - 1];
+  $('now').innerHTML = last === undefined ? 'Tap a picture when you hear it.' : `<i aria-hidden="true">${ITEMS[last][0]}</i><span>Just called<br><b>${ITEMS[last][1]}</b></span>`;
+  if (me) marks();
+  if (!mixing) { show(last); $('next').disabled = c.length === ITEMS.length; $('next').textContent = !c.length ? 'Call the first one' : c.length === ITEMS.length ? 'That was the last one' : 'Call the next one'; }
+  $('count').textContent = c.length + ' of ' + ITEMS.length + ' called';
+  [...$('all').children].forEach((d, i) => d.classList.toggle('on', c.includes(i)));
+}
+function route() { const call = location.hash === '#caller'; $('call').hidden = !call; $('play').hidden = call; document.title = call ? 'Bingo Caller' : 'Christmas Bingo'; scrollTo(0, 0); }
+addEventListener('hashchange', route); route();
+if (me && me.c && me.c.length === 25) drawCard(); else deal();
+draw();
+if (LIVE) {
+  let ready = false;
+  NB.watch(LIST, (k, v) => { log.set(k, v);
+    if (v.k === 'new') { mine = []; save(CK, mine); if (ready && location.hash !== '#caller') { me.m = [12]; save(PK, me); say('New game! Your card is cleared.'); } }
+    draw(); }, k => { log.delete(k); draw(); }).then(() => ready = true);
+}
+document.addEventListener('click', () => { try { navigator.wakeLock && navigator.wakeLock.request('screen').catch(() => {}); } catch (e) {} }, { once: true });
+try { const q = qrcode(0, 'M'); q.addData(location.origin + '/nochebuena/bingo/'); q.make(); $('qr').src = q.createDataURL(6, 2); } catch (e) { $('join').hidden = true; }
+}
+</script>
+</body>
+</html>
