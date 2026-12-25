@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow, noimageindex">
+<title>Photo Gallery</title>
+<link rel="icon" href="/favicon.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Berkshire+Swash&family=Nunito:wght@600;800;900&display=swap">
+<style>
+:root{--green:#0c3d2e;--leaf:#14573f;--red:#cf2130;--cream:#fff3da;--gold:#ffc845;--ink:#23160f;--title:"Berkshire Swash",Georgia,serif;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--green);color:var(--cream);font:600 16px/1.35 Nunito,ui-rounded,system-ui,sans-serif}
+main{max-width:1160px;margin:auto;padding:calc(14px + env(safe-area-inset-top)) 14px calc(28px + env(safe-area-inset-bottom))}
+button,select{font:inherit;color:inherit}button{cursor:pointer}
+h1{font:400 clamp(28px,6vw,46px)/1.05 var(--title);margin:0}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.top{display:flex;align-items:center;gap:14px}
+.back{color:inherit;text-decoration:none;font-weight:900;font-size:26px;width:44px;height:44px;display:grid;place-items:center;border-radius:50%;background:var(--leaf);flex:none}
+.bar{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0 18px}
+.bar>*{min-height:50px;border-radius:99px;font-weight:800;padding:6px 20px;flex:1 1 200px;max-width:340px}
+select{background:var(--leaf);border:2px solid var(--cream)}
+.btn{border:0;background:var(--gold);color:var(--ink)}.btn:disabled{opacity:.7}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+figure{margin:0;background:var(--cream);color:var(--ink);border-radius:14px;padding:7px;display:flex;flex-direction:column;gap:6px}
+figure .see{border:0;padding:0;background:none;display:block;border-radius:9px;overflow:hidden}
+figure img{width:100%;aspect-ratio:1;object-fit:cover;display:block}
+figcaption{padding:0 3px 3px;font-size:14px;line-height:1.25}figcaption b{display:block;font-size:16px;font-weight:900}
+.rm{border:0;border-radius:99px;min-height:44px;background:var(--red);color:#fff;font-weight:800}
+#empty{background:var(--leaf);border-radius:16px;padding:22px;margin:0}
+dialog{border:0;padding:0;background:none;max-width:100vw;max-height:100dvh;margin:auto;color:var(--cream);text-align:center}
+dialog::backdrop{background:rgba(6,24,18,.93)}
+dialog img{max-width:96vw;max-height:78dvh;display:block;margin:0 auto 10px;border-radius:10px;min-width:min(80vw,420px);object-fit:contain}
+dialog p{margin:0 0 10px;font-weight:800}
+dialog button{min-height:48px;padding:6px 28px;border-radius:99px;border:0;background:var(--cream);color:var(--ink);font-weight:900}
+#msg{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--cream);color:var(--ink);padding:12px 20px;border-radius:99px;font-weight:800;width:max-content;max-width:calc(100% - 32px);text-align:center}
+</style>
+</head>
+<body>
+<main>
+  <div class="top"><a class="back" href="/nochebuena/" aria-label="Back to Noche Buena">←</a><h1>Photo Gallery</h1></div>
+  <div class="bar" id="bar" hidden><select id="who" aria-label="Whose photos"></select><button class="btn" id="zip">Download all</button></div>
+  <p id="empty">Loading photos…</p>
+  <div id="grid"></div>
+</main>
+<dialog id="big"><img id="bigImg" alt=""><p id="bigCap"></p><button id="shut">Close</button></dialog>
+<div id="msg" role="status" hidden></div>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+<script src="/nochebuena/net.js?v=3"></script>
+<script>
+{
+const $ = i => document.getElementById(i), LIVE = !!(window.NB && NB.live);
+const el = (t, p, text, cls) => { const e = document.createElement(t); if (text) e.textContent = text; if (cls) e.className = cls; p.append(e); return e; };
+let msgT; const say = m => { $('msg').textContent = m; $('msg').hidden = false; clearTimeout(msgT); msgT = setTimeout(() => $('msg').hidden = true, 5000); };
+const log = new Map(), hidden = new Set(); let who = '', ready = false, queued = false;
+const jpg = s => typeof s === 'string' && s.startsWith('data:image/jpeg;base64,');
+const str = (s, n) => String(s || '').slice(0, n);
+
+// the newest photo of each thing wins, so a retake replaces the first try
+function photos() {
+  const best = new Map();
+  [...log.keys()].sort().forEach(k => { const v = log.get(k); if (v.k !== 'photo' || !jpg(v.img) || hidden.has(k)) return;
+    const p = { key: k, img: v.img, hunt: str(v.hunt, 40), name: str(v.name, 40), item: str(v.item, 80) }; best.set([p.hunt, p.name, p.item].join('|'), p); });
+  return [...best.values()].sort((a, b) => a.key < b.key ? 1 : -1);
+}
+const cards = new Map();
+function draw() {
+  queued = false; const all = photos(), n = {}; all.forEach(p => n[p.name] = (n[p.name] || 0) + 1);
+  if (who && !n[who]) who = '';
+  $('who').textContent = ''; [['', `Everyone (${all.length})`], ...Object.keys(n).sort().map(x => [x, `${x} (${n[x]})`])].forEach(([v, t]) => el('option', $('who'), t).value = v); $('who').value = who;
+  $('bar').hidden = !all.length; $('empty').hidden = all.length > 0;
+  if (ready) $('empty').textContent = 'No photos yet. They show up here as people find things in the scavenger hunt.';
+  const show = all.filter(p => !who || p.name === who), manage = location.hash === '#manage', keep = new Set(show.map(p => p.key + manage));
+  cards.forEach((f, k) => { if (!keep.has(k)) { f.remove(); cards.delete(k); } });
+  show.forEach((p, i) => { let f = cards.get(p.key + manage); if (!f) { f = card(p, manage); cards.set(p.key + manage, f); }
+    if ($('grid').children[i] !== f) $('grid').insertBefore(f, $('grid').children[i] || null); });
+}
+const soon = () => { if (!queued) { queued = true; requestAnimationFrame(draw); } };
+function card(p, manage) {
+  const f = document.createElement('figure'), b = el('button', f, '', 'see'), i = el('img', b), c = el('figcaption', f);
+  i.src = p.img; i.alt = p.item; i.loading = 'lazy'; el('b', c, p.name); c.append(p.item); b.onclick = () => open(p);
+  if (manage) { const r = el('button', f, 'Remove', 'rm'); let armed = false; r.onclick = () => { if (!armed) { armed = true; r.textContent = 'Tap to confirm'; setTimeout(() => { armed = false; r.textContent = 'Remove'; }, 3500); return; }
+    NB.log(NB.SCORE, { k: 'hide', id: p.key }).catch(() => say("Couldn't remove it. Check your internet.")); }; }
+  return f;
+}
+let at = null;
+async function open(p) { at = p.key; $('bigImg').src = p.img; $('bigImg').alt = p.item; $('bigCap').textContent = p.name + ': ' + p.item; $('big').showModal();
+  try { const f = await NB.full(p.key); if (jpg(f) && at === p.key) $('bigImg').src = f; } catch (e) {} }
+$('shut').onclick = () => $('big').close(); $('big').onclick = e => { if (e.target === $('big')) $('big').close(); };
+$('who').onchange = () => { who = $('who').value; draw(); }; addEventListener('hashchange', draw);
+
+/* ---- everything in one zip: hunt / player / thing.jpg ---- */
+const script = u => new Promise((ok, no) => { const s = document.createElement('script'); s.src = u; s.onload = ok; s.onerror = no; document.head.append(s); });
+const safe = s => s.replace(/[\/\\:*?"<>|]/g, '-').replace(/^\.+/, '').trim() || 'photo';
+$('zip').onclick = async () => {
+  const b = $('zip'), list = photos(); let done = 0, small = 0; b.disabled = true; b.textContent = 'Getting photos…';
+  try {
+    if (!window.JSZip) await script('https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js');
+    const z = new JSZip(), todo = [...list];
+    await Promise.all([1, 2, 3, 4, 5].map(async () => { while (todo.length) { const p = todo.shift(); let f = null;
+      for (let t = 0; t < 2 && !jpg(f); t++) try { f = await NB.full(p.key); } catch (e) {}
+      if (!jpg(f)) { f = p.img; small++; }
+      z.file([p.hunt, p.name, p.item + '.jpg'].map(safe).join('/'), f.split(',')[1], { base64: true }); b.textContent = `${++done} of ${list.length}`; } }));
+    const ans = new Map(); [...log.keys()].sort().forEach(k => { const v = log.get(k); if (v.k === 'answers') ans.set(str(v.name, 40), str(v.text, 500)); });
+    if (ans.size) z.file('Robot stickers.txt', [...ans].map(([n, t]) => n + '\n' + t).join('\n\n'));
+    b.textContent = 'Making the zip…'; const blob = await z.generateAsync({ type: 'blob', compression: 'STORE' }), a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = 'Nochebuena 2026 photos.zip'; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 120000);
+    say(small ? `Downloaded, but ${small} came through small. Try again in a minute.` : list.length + ' photos downloaded.');
+  } catch (e) { say("The download didn't work. Check your internet and try again."); }
+  b.disabled = false; b.textContent = 'Download all';
+};
+if (LIVE) {
+  NB.watch(NB.SCORE, (k, v) => { if (v.k === 'hide' && typeof v.id === 'string') { hidden.add(v.id); soon(); } });
+  NB.watch(NB.HUNT, (k, v) => { log.set(k, v); soon(); }, k => { log.delete(k); soon(); }).then(() => { ready = true; soon(); });
+} else $('empty').textContent = "Can't reach the gallery. Check your internet and refresh.";
+}
+</script>
+</body>
+</html>

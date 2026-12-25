@@ -32,17 +32,21 @@ label.q input{display:block;width:120px;margin:6px 0}
 #msg{position:sticky;bottom:0;background:var(--red);text-align:center;padding:10px}
 #msg:empty{display:none}
 li img{width:56px;height:56px;object-fit:cover;border-radius:8px;flex:none}
+nav{display:flex;justify-content:space-between}
 .home{display:inline-block;color:var(--snow);font-weight:700;padding:10px 0}
 </style>
 </head>
 <body>
 <header><h1>Nochebuena Scavenger Hunt 2026</h1></header>
-<main><a class="home" href="/nochebuena/">← Noche Buena</a><div id="app"></div></main>
+<main><nav><a class="home" href="/nochebuena/">← Noche Buena</a><a class="home" href="/nochebuena/gallery/">Photo gallery</a></nav><div id="app"></div></main>
 <div id="msg" role="status"></div>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+<script src="/nochebuena/net.js?v=3"></script>
 <script>
-// Paste your Google Apps Script web app link between the quotes.
-// While it is blank, photos check items off on this phone and are not sent anywhere.
-const SCRIPT_URL = "";
+// Photos go to the shared gallery at /nochebuena/gallery/
+const LIVE = !!(window.NB && NB.live);
 
 const HUNTS = {
  "Adult Hunt 2026": {
@@ -77,24 +81,24 @@ function choose(title, options, pick) {
   options.forEach(o => el("button", o, box).onclick = () => { pick(o); save(); render(); scrollTo(0,0); });
 }
 
-async function send(data) {
-  if (!SCRIPT_URL) return;
-  const res = await fetch(SCRIPT_URL, {method:"POST", body: JSON.stringify(data)});
-  const out = await res.json();
-  if (!out.ok) throw new Error(out.error);
-}
+const why = e => e && e.code === "slow" ? "The internet is slow." : "Check your internet.";
 
-async function shrink(file, size = 1800) {
+// Each photo has to stay under 150,000 characters, so step the size and quality down until it fits
+async function shrink(file, sizes, max) {
   const url = URL.createObjectURL(file);
   const img = new Image();
   img.src = url;
   await img.decode();
-  const s = Math.min(1, size / Math.max(img.width, img.height));
-  const c = document.createElement("canvas");
-  c.width = img.width * s; c.height = img.height * s;
-  c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+  let out = "";
+  for (const size of sizes) {
+    const s = Math.min(1, size / Math.max(img.width, img.height));
+    const c = document.createElement("canvas");
+    c.width = img.width * s; c.height = img.height * s;
+    c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+    for (const q of [.82, .72, .6]) { out = c.toDataURL("image/jpeg", q); if (out.length < max) { URL.revokeObjectURL(url); return out; } }
+  }
   URL.revokeObjectURL(url);
-  return c.toDataURL("image/jpeg", .85).split(",")[1];
+  return out;
 }
 
 function render() {
@@ -124,15 +128,15 @@ function render() {
       const file = input.files[0];
       if (!file) return;
       const data = {hunt: state.hunt, name: state.name, item};
-      label.firstChild.textContent = SCRIPT_URL ? "Sending…" : "Saving…";
+      label.firstChild.textContent = "Sending…";
       input.disabled = true;
       try {
-        const thumb = "data:image/jpeg;base64," + await shrink(file, 200);
-        if (SCRIPT_URL) { data.photo = await shrink(file); await send(data); }
+        const thumb = await shrink(file, [300, 200, 130], 24000);
+        if (LIVE) await NB.photo({...data, thumb, full: await shrink(file, [1600, 1300, 1000, 700, 480], 145000)});
         done[item] = thumb; save();
-        msg.textContent = (SCRIPT_URL ? "Photo sent: " : "Found: ") + item;
+        msg.textContent = (LIVE ? "Added to the gallery: " : "Saved on this phone only: ") + item;
       } catch(e) {
-        msg.textContent = SCRIPT_URL ? "Photo not sent. Please try again. " + e.message : "That photo didn’t work. Try another one.";
+        msg.textContent = e && e.code ? "Photo not sent. " + why(e) + " Then try again." : "That photo didn’t work. Try another one.";
       }
       if (key() === who) { const y = scrollY; render(); scrollTo(0, y); }
     };
@@ -147,15 +151,15 @@ function render() {
       n.value = a[i] ?? "";
       n.oninput = () => { a[i] = n.value; save(); };
     });
-    const b = el("button", SCRIPT_URL ? "Send answers" : "Save answers", form);
+    const b = el("button", "Send answers", form);
     form.onsubmit = async ev => {
       ev.preventDefault();
       b.disabled = true;
       try {
-        await send({hunt: state.hunt, name: state.name, answers: hunt.questions.map((q, i) => q + " " + a[i])});
-        msg.textContent = SCRIPT_URL ? "Answers sent!" : "Answers saved on this phone.";
+        if (LIVE) await NB.log(NB.HUNT, {k: "answers", hunt: state.hunt, name: state.name, text: hunt.questions.map((q, i) => q + " " + a[i]).join("\n")});
+        msg.textContent = LIVE ? "Answers sent!" : "Answers saved on this phone only.";
       } catch(e) {
-        msg.textContent = "Answers not sent. Please try again. " + e.message;
+        msg.textContent = "Answers not sent. " + why(e) + " Then try again.";
       }
       b.disabled = false;
     };

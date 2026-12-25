@@ -33,8 +33,9 @@ header p{margin:8px 0 0;font-size:19px}
 #flowers svg:nth-child(2){margin-top:44px}
 @media(max-width:760px){#flowers svg:nth-child(n+2){display:none}#flowers svg{width:92px;height:92px}header .wrap{gap:12px}}
 
-.top{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:44px;padding-block:38px}
-@media(max-width:860px){.top{grid-template-columns:minmax(0,1fr);gap:40px;padding-block:28px}.snow{order:-1}}
+.top{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:44px;padding-block:38px}
+@media(min-width:861px){#board{grid-template-columns:repeat(2,minmax(0,1fr))}#add{max-width:520px}}
+@media(max-width:860px){.top{grid-template-columns:minmax(0,1fr);padding-block:28px}}
 .head{display:flex;align-items:center;gap:12px;margin-bottom:14px}.head small{margin-left:auto;font-size:14px;font-weight:800}
 #board{list-style:none;margin:0;padding:0;display:grid;gap:10px}
 #board li{position:relative;display:flex;align-items:center;gap:8px;background:var(--leaf);border-radius:18px;padding:8px 8px 8px 18px;overflow:hidden;min-height:68px}
@@ -45,6 +46,8 @@ header p{margin:8px 0 0;font-size:19px}
 #board button{width:52px;height:52px;border:0;border-radius:50%;font-size:28px;font-weight:900;line-height:1;cursor:pointer;background:var(--gold);color:var(--ink)}
 #board button.less{background:none;color:var(--cream);width:44px}
 .edit #board button:not(.x){display:none}#board .x{display:none}.edit #board .x{display:block;width:auto;height:44px;padding:0 16px;border-radius:99px;font-size:16px}
+.mini #board button,.mini #add,.mini .tools{display:none!important}
+#more{margin-top:12px;width:100%}@media(min-width:861px){.mini #board{grid-template-columns:repeat(3,minmax(0,1fr))}#more{width:auto}}
 #add{display:flex;gap:10px;margin-top:12px}
 #add input{flex:1;min-height:52px;border:2px solid var(--cream);border-radius:99px;background:none;padding:0 20px;font-size:17px}
 #add input::placeholder{color:var(--cream);opacity:.75}
@@ -52,14 +55,9 @@ header p{margin:8px 0 0;font-size:19px}
 .tools button{background:none;border:0;min-height:44px;padding:0;font-weight:800;text-decoration:underline;text-underline-offset:4px;cursor:pointer}
 #empty{margin:0;padding:22px;border-radius:18px;background:var(--leaf)}
 
-.snow img.pic{width:100%;aspect-ratio:800/366;object-fit:cover;border-radius:20px;display:block;margin:0 0 14px}
-.snow p{margin:8px 0 16px}
-.go{display:flex;flex-wrap:wrap;gap:10px}
-.snow .main{flex:1 0 100%;min-height:62px;font-size:20px}
-.snow .line{flex:1;padding:10px 14px;white-space:nowrap}
-#join{display:flex;align-items:center;gap:16px;margin-top:18px}
-#join img{width:112px;height:112px;border-radius:12px;image-rendering:pixelated}
-#join p{margin:0}
+#join{text-align:center;width:200px;font-weight:800}
+#join img{width:200px;height:200px;border-radius:14px;image-rendering:pixelated}
+#join p{margin:10px 0 0}
 @media(max-width:860px){#join{display:none}}
 
 .games{background:var(--cream);color:var(--ink);padding:38px 0 calc(48px + env(safe-area-inset-bottom))}
@@ -87,22 +85,11 @@ header p{margin:8px 0 0;font-size:19px}
     <div class="head"><h2 id="sh">Scoreboard</h2><small id="net" role="status">Connecting…</small></div>
     <p id="empty">Add everyone who's playing. Then tap + each time someone wins a point.</p>
     <ol id="board"></ol>
+    <button class="btn line" id="more" type="button" aria-controls="board"></button>
     <form id="add"><input id="who" maxlength="16" placeholder="Player or team name" aria-label="Player or team name" autocomplete="off"><button class="btn">Add</button></form>
     <div class="tools" id="tools" hidden><button id="zero" type="button">Start a new round</button><button id="edit" type="button">Remove a player</button></div>
   </section>
-  <section class="snow" aria-labelledby="fh">
-    <img class="pic" src="/nochebuena/farm.webp" alt="Colorful snowmen on a snowy farm with a red barn">
-    <h2 id="fh">Send a snowman</h2>
-    <p>Color a snowman on paper, take its picture, and it grows on the farm.</p>
-    <div class="go">
-      <a class="btn main" href="/nochebuena/farm/#send"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Take a picture</a>
-      <a class="btn line" style="flex:1 0 100%" href="/nochebuena/farm/#ornament">Make an ornament</a>
-      <a class="btn line" style="flex:1 0 100%" href="/nochebuena/farm/">See the farm</a>
-      <a class="btn line" href="/nochebuena/snowman-sheet.pdf">Print snowman</a>
-      <a class="btn line" href="/nochebuena/ornament-sheet.pdf">Print ornament</a>
-    </div>
-    <div id="join"><img id="qr" alt="QR code for this page"><p>Scan to open this page on your phone.</p></div>
-  </section>
+  <div id="join"><img id="qr" alt="QR code for this page"><p>Scan to open this page on your phone.</p></div>
 </div>
 <section class="games" aria-labelledby="gh"><div class="wrap">
   <h2 id="gh">Pick a game</h2>
@@ -114,7 +101,7 @@ header p{margin:8px 0 0;font-size:19px}
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
-<script src="/nochebuena/net.js?v=2"></script>
+<script src="/nochebuena/net.js?v=3"></script>
 <script src="/nochebuena/qrcode.js"></script>
 <script>
 {
@@ -123,9 +110,11 @@ const $ = i => document.getElementById(i);
 /* ---- games: add or remove a line to change the list ---- */
 const GAMES = [
   ['Scavenger Hunt', 'Pick your name and snap a photo of each thing.', '/nochebuena/hunt/', '/nochebuena/hunt.svg', 'Start hunting'],
+  ['Photo Gallery', "Everyone's scavenger hunt photos.", '/nochebuena/gallery/', '/nochebuena/gallery.svg', 'See photos'],
   ['Pin the Nose', 'Blindfold on. Closest carrot to the circle wins.', '/nochebuena/pin-the-nose.pdf', '/nochebuena/pin-the-nose.webp', 'Print it'],
   ['Christmas Bingo', 'Mark what gets called. First five in a row wins.', '/nochebuena/bingo/', '/nochebuena/bingo.webp', 'Get your card'],
-  ['Christmas Pictionary', 'Pull a word and draw it. No talking!', '/nochebuena/pictionary.pdf', '/nochebuena/pictionary.svg', 'Print words']
+  ['Christmas Pictionary', 'Pull a word and draw it. No talking!', '/nochebuena/pictionary.pdf', '/nochebuena/pictionary.svg', 'Print words'],
+  ['Snowman Farm', 'Color a snowman or ornament and send it in.', '/nochebuena/farm/#send', '/nochebuena/farm.webp', 'Go to the farm']
 ];
 $('grid').innerHTML = GAMES.map(([n, d, u, i, go]) => `<a href="${u}"><img src="${i}" alt="" loading="lazy"><strong>${n}</strong><span>${d}</span><em>${go}</em></a>`).join('');
 
@@ -138,7 +127,7 @@ const LIVE = !!(window.NB && NB.live), KEY = 'nochebuena2026';
 // everyone here tonight starts on the board; more can be added on the page
 const PLAYERS = ['Jasmine', 'Judy', 'Ray', 'Devin', 'Ama', 'Apa', 'Wela', 'Manny', 'Benchly', 'Ernst', 'Sandra'];
 const log = new Map();
-let editing = false, armed = null, msgT;
+let editing = false, all = false, armed = null, msgT;
 const say = m => { $('msg').textContent = m; $('msg').hidden = false; clearTimeout(msgT); msgT = setTimeout(() => $('msg').hidden = true, 3500); };
 if (!LIVE) try { (JSON.parse(localStorage.getItem(KEY)) || []).forEach(([k, v]) => log.set(k, v)); } catch (e) {}
 function send(entry) {
@@ -164,8 +153,12 @@ function draw() {
   $('empty').hidden = ps.length > 0; $('tools').hidden = !ps.length; if (!ps.length) editing = false;
   $('scores').classList.toggle('edit', editing); $('edit').textContent = editing ? 'Done removing' : 'Remove a player';
   const ol = $('board');
-  [...ol.children].forEach(li => { if (!ps.some(p => p.id === li.dataset.id)) li.remove(); });
-  ps.forEach(p => {  // rows keep their place, so a fast tapper never hits the wrong person
+  $('scores').classList.toggle('mini', !all); $('more').hidden = !ps.length; $('more').textContent = all ? 'Show the top three' : 'Show everyone and add points';
+  $('more').setAttribute('aria-expanded', all);
+  // top three by score, or everyone in a fixed order so a fast tapper never hits the wrong person
+  const rows = all ? ps : [...ps].sort((a, b) => b.n - a.n).slice(0, 3);
+  [...ol.children].forEach(li => { if (!rows.some(p => p.id === li.dataset.id)) li.remove(); });
+  rows.forEach((p, at) => {
     let li = [...ol.children].find(l => l.dataset.id === p.id);
     if (!li) {
       li = document.createElement('li'); li.dataset.id = p.id;
@@ -173,8 +166,8 @@ function draw() {
       li.querySelector('span').textContent = p.name;
       li.querySelector('.less').setAttribute('aria-label', 'Take a point from ' + p.name);
       li.querySelector('[data-d="1"]').setAttribute('aria-label', 'Add a point for ' + p.name);
-      ol.append(li);
     }
+    if (ol.children[at] !== li) ol.insertBefore(li, ol.children[at] || null);
     li.querySelector('i').style.width = p.n / top * 100 + '%';
     li.querySelector('output').textContent = p.n;
     li.querySelector('svg').style.display = best && p.n === best ? '' : 'none';
@@ -191,6 +184,7 @@ $('add').onsubmit = e => {
   if (tally().some(p => p.name.toLowerCase() === n.toLowerCase())) return say(n + ' is already playing.');
   $('who').value = ''; send({ k: 'player', name: n });
 };
+$('more').onclick = () => { all = !all; editing = false; draw(); };
 $('edit').onclick = () => { editing = !editing; draw(); };
 $('zero').onclick = () => {
   if (armed) { clearTimeout(armed); armed = null; $('zero').textContent = 'Start a new round'; return send({ k: 'zero' }); }
