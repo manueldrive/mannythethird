@@ -113,7 +113,7 @@ const GAMES = [
   ['Photo Gallery', "Everyone's scavenger hunt photos.", '/nochebuena/gallery/', '/nochebuena/gallery.svg', 'See photos'],
   ['Pin the Nose', 'Go play in the hallway! Put on the blindfold, spin around, and stick your carrot on the snowman. Closest to the circle wins.', '', '/nochebuena/pin-the-nose.webp', ''],
   ['Christmas Bingo', 'Mark what gets called. First five in a row wins.', '/nochebuena/bingo/', '/nochebuena/bingo.webp', 'Get your card'],
-  ['Christmas Pictionary', 'Pull a word and draw it. No talking!', '/nochebuena/pictionary.pdf', '/nochebuena/pictionary.svg', 'Print words'],
+  ['Christmas Pictionary', 'Pull a word and draw it. No talking!', '/nochebuena/pictionary/', '/nochebuena/pictionary.svg', 'Start drawing'],
   ['Snowman Farm', 'Color a snowman or ornament and send it in.', '/nochebuena/farm/#send', '/nochebuena/farm.webp', 'Go to the farm']
 ];
 $('grid').innerHTML = GAMES.map(([n, d, u, i, go]) => `<${u ? `a href="${u}"` : 'div'}><img src="${i}" alt="" loading="lazy"><strong>${n}</strong><span>${d}</span>${u ? `<em>${go}</em></a>` : '</div>'}`).join('');
