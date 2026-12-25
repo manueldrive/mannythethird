@@ -72,6 +72,20 @@ header p{margin:8px 0 0;font-size:19px}
 #join p{margin:10px 0 0}
 @media(max-width:860px){#join{display:none}}
 
+.over #join,.final #net{display:none}
+@media(min-width:861px){.over .top{grid-template-columns:minmax(0,1fr)}.final{width:100%;max-width:960px;margin:auto}}
+.final #podium{max-width:none}.final #podium b span{display:block}.final #podium b{font-size:clamp(19px,5.4vw,40px)}
+.final #sh{font-size:clamp(34px,8vw,56px)}
+@media(min-width:861px){.over .pf{display:none}.over header{padding:14px 0}.over header .wrap{max-width:none;padding-inline:40px}.over header h1{font-size:52px}.over header p{font-size:22px;margin-top:2px}
+.over #flowers svg{width:84px;height:84px}.over #flowers svg:nth-child(2){margin-top:0}.over .top{max-width:none;padding:22px 40px 30px}.final{max-width:1180px}.final .head{justify-content:center;margin-bottom:8px}.final #sh{font-size:48px}
+.final #podium b{font-size:38px;display:flex;flex-wrap:wrap;justify-content:center;gap:2px 22px}
+.final #rest{grid-template-columns:repeat(3,minmax(0,1fr))}}
+#scores:not(.mini) #rest{display:none}
+#rest{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr))}
+#rest li{display:flex;align-items:center;gap:12px;background:var(--leaf);border-radius:14px;padding:8px 16px 8px 10px;font-size:20px}
+#rest i{font:900 16px/1 Nunito,sans-serif;width:36px;height:36px;border-radius:50%;background:#fff;color:var(--ink);display:grid;place-items:center;flex:none}
+#rest b{flex:1;font-weight:900}#rest strong{font-size:24px;font-weight:900}
+
 .games{background:var(--cream);color:var(--ink);padding:38px 0 calc(48px + env(safe-area-inset-bottom))}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:22px 18px;margin-top:18px}
 @media(max-width:520px){.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 12px}}
@@ -88,7 +102,7 @@ header p{margin:8px 0 0;font-size:19px}
 </head>
 <body>
 <header><div class="wrap">
-  <div><h1>Noche Buena</h1><p>Three prizes tonight: 1st, 2nd and 3rd place!</p></div>
+  <div><h1>Noche Buena</h1><p id="tag">Three prizes tonight: 1st, 2nd and 3rd place!</p></div>
   <div id="flowers" aria-hidden="true"></div>
 </div></header>
 
@@ -99,6 +113,7 @@ header p{margin:8px 0 0;font-size:19px}
     <p id="empty">Add everyone who's playing. Then tap + each time someone wins a point.</p>
     <ol id="podium"></ol>
     <p id="chase" hidden></p>
+    <ol id="rest" hidden></ol>
     <ol id="board"></ol>
     <button class="btn line" id="more" type="button" aria-controls="board"></button>
     <form id="add"><input id="who" maxlength="16" placeholder="Player or team name" aria-label="Player or team name" autocomplete="off"><button class="btn">Add</button></form>
@@ -119,8 +134,8 @@ header p{margin:8px 0 0;font-size:19px}
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
 <script src="/nochebuena/net.js?v=3"></script>
-<script src="/nochebuena/people.js?v=5"></script>
-<script src="/nochebuena/bar.js?v=5" data-player="show"></script>
+<script src="/nochebuena/people.js?v=6"></script>
+<script src="/nochebuena/bar.js?v=6" data-player="show"></script>
 <script src="/nochebuena/qrcode.js"></script>
 <script>
 {
@@ -164,7 +179,17 @@ function send(entry) {
 const tally = () => tallyScores(log);  // names and scoring live in people.js
 // the three prize spots, and who's closest to taking one. Ties share a place
 const TH = ['1st', '2nd', '3rd'];
+function results(ps) { // everyone who shares a place shares its spot
+  const up = ps.filter(p => p.n > 0).sort((a, b) => b.n - a.n), at = p => up.findIndex(q => q.n === p.n);
+  $('chase').hidden = true; $('podium').textContent = ''; $('rest').textContent = '';
+  const el = (t, p, x) => { const e = document.createElement(t); if (x !== undefined) e.textContent = x; p.append(e); return e; };
+  TH.forEach((th, i) => { const g = up.filter(p => at(p) === i), li = el('li', $('podium')); if (!g.length) { li.style.visibility = 'hidden'; return; }
+    const b = el('b', li); g.forEach(p => el('span', b, p.name)); const d = el('div', li); el('i', d, th); const s = el('span', d); el('strong', s, g[0].n); el('small', s, g.length > 1 ? 'points each' : g[0].n === 1 ? 'point' : 'points'); });
+  up.filter(p => at(p) > 2).forEach(p => { const li = el('li', $('rest')); el('i', li, at(p) + 1); el('b', li, p.name); el('strong', li, p.n); }); $('rest').hidden = !$('rest').children.length;
+}
+if (window.FINAL) { $('scores').classList.add('final'); document.body.classList.add('over'); $('sh').textContent = 'Final Results'; $('tag').textContent = 'Congratulations to our winners!'; $('gh').textContent = 'Games and photos'; }
 function podium(ps) {
+  if (window.FINAL) return results(ps);
   const up = ps.filter(p => p.n > 0).sort((a, b) => b.n - a.n), pts = n => n + (n === 1 ? ' point' : ' points'), at = p => up.findIndex(q => q.n === p.n);
   $('podium').innerHTML = TH.map(() => '<li><b></b><div><i></i><span></span></div></li>').join('');
   [...$('podium').children].forEach((li, i) => { const p = up[i], b = li.querySelector('b'); b.textContent = p ? p.name : 'Up for grabs'; b.className = p ? '' : 'open';
@@ -178,7 +203,7 @@ function draw() {
   $('empty').hidden = ps.length > 0; $('tools').hidden = !ps.length; if (!ps.length) editing = false;
   $('scores').classList.toggle('edit', editing); $('edit').textContent = editing ? 'Done removing' : 'Remove a player';
   const ol = $('board');
-  $('scores').classList.toggle('mini', !all); $('more').hidden = !ps.length; $('more').textContent = all ? 'Show the top three' : host ? 'Show everyone and add points' : 'Show everyone';
+  $('scores').classList.toggle('mini', !all); $('more').hidden = !ps.length || (!!window.FINAL && !host); $('more').textContent = all ? (window.FINAL ? 'Show the results' : 'Show the top three') : window.FINAL ? 'Add points' : host ? 'Show everyone and add points' : 'Show everyone';
   $('more').setAttribute('aria-expanded', all);
   podium(ps);
   // high to low, but rows hold still while the host is tapping, so + never lands on the wrong person
